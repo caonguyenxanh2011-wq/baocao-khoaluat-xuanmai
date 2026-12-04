@@ -899,12 +899,17 @@
     }
 
     // ĐỒNG BỘ VỚI GOOGLE APPS SCRIPT (GOOGLE SHEETS)
+    let isSyncing = false;
     async function syncFromServer(notify = false) {
+      if (isSyncing) return;
+      isSyncing = true;
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5000);
-        const res = await fetch(GAS_API_URL + '?action=read&t=' + Date.now(), {
+        const timer = setTimeout(() => controller.abort(), 6000);
+        const res = await fetch(GAS_API_URL + '?action=read&nocache=' + Date.now(), {
           method: 'GET',
+          cache: 'no-store',
+          redirect: 'follow',
           signal: controller.signal
         });
         clearTimeout(timer);
@@ -912,7 +917,7 @@
         const data = await res.json();
 
         if (data && Array.isArray(data.users) && data.users.length > 0) {
-          // Gộp danh sách từ máy chủ (ưu tiên bản cập nhật trên máy chủ)
+          // Gộp danh sách từ máy chủ (ưu tiên bản cập nhật mới nhất trên máy chủ)
           const map = new Map();
           appState.users.forEach(u => map.set(u.id, u));
           data.users.forEach(u => map.set(u.id, u));
@@ -920,7 +925,7 @@
         } else if (data && Array.isArray(data.users) && data.users.length === 0) {
           // Lần đầu tiên sheet trống -> đẩy danh sách mặc định lên sheet
           for (const u of appState.users) {
-            pushToServer('user', u.id, u);
+            await pushToServer('user', u.id, u);
           }
         }
 
@@ -949,7 +954,42 @@
         if (notify) showToast('Đã đồng bộ dữ liệu mới nhất từ máy chủ!', '🔄');
       } catch (err) {
         updateCloudUI(false);
-        if (notify) showToast('Đang dùng dữ liệu ngoại tuyến trên thiết bị.', '⚠️');
+        if (notify) showToast('Kết nối máy chủ chậm, đang dùng dữ liệu trên thiết bị.', '⚠️');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function pushToServer(type, key, dataObj, isDelete = false) {
+      const payloadStr = JSON.stringify({
+        type: type,
+        key: key,
+        data: dataObj,
+        delete: isDelete
+      });
+      try {
+        // Gửi chuẩn POST với text/plain để tránh preflight CORS và nhận phản hồi thực từ Google Apps Script
+        const res = await fetch(GAS_API_URL + '?action=write&t=' + Date.now(), {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: payloadStr
+        });
+        if (!res.ok) throw new Error('POST failed');
+        updateCloudUI(true);
+      } catch (e) {
+        // Dự phòng qua chế độ no-cors nếu trình duyệt di động chặn đọc phản hồi redirect
+        try {
+          await fetch(GAS_API_URL + '?action=write&t=' + Date.now(), {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: payloadStr
+          });
+          updateCloudUI(true);
+        } catch (err2) {
+          updateCloudUI(false);
+        }
       }
     }
 
@@ -1191,6 +1231,8 @@
       });
 
       refreshAllActiveViews();
+      // Tự động kéo dữ liệu mới nhất từ máy chủ mỗi khi chuyển tab
+      syncFromServer(false);
     }
 
     function refreshAllActiveViews() {
@@ -1914,6 +1956,20 @@
 
       // Đồng bộ ngầm với Google Sheets ngay sau khi giao diện sẵn sàng
       syncFromServer(false);
+
+      // Tự động đồng bộ định kỳ mỗi 15 giây giữa điện thoại và máy tính
+      setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          syncFromServer(false);
+        }
+      }, 15000);
+
+      // Đồng bộ ngay khi người dùng mở lại tab/ứng dụng trên điện thoại hoặc máy tính
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          syncFromServer(false);
+        }
+      });
     });
   </script>
 </body>

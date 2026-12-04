@@ -855,40 +855,17 @@
       try { sessionStorage.removeItem(key); } catch (e) {}
     }
 
-    function showToast(msg, icon = '✅') {
-      const box = document.getElementById('toastBox');
-      document.getElementById('toastMsg').textContent = msg;
-      document.getElementById('toastIcon').textContent = icon;
-      box.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        box.classList.add('hidden');
-      }, 3200);
-    }
-
-    function copyCurrentUrl() {
-      const url = window.location.href;
-      const temp = document.createElement('input');
-      temp.value = url;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
-      showToast('Đã sao chép đường link! Hãy dán vào Safari hoặc Chrome.', '📋');
-    }
-
-    // KHỞI TẠO DỮ LIỆU BAN ĐẦU
     function loadLocalData() {
       try {
-        const uStr = safeGetStorage(STORAGE_KEYS.USERS);
-        const rStr = safeGetStorage(STORAGE_KEYS.REPORTS);
-        const lStr = safeGetStorage(STORAGE_KEYS.LOGS);
-        appState.users = uStr ? JSON.parse(uStr) : JSON.parse(JSON.stringify(DEFAULT_USERS));
+        const uRaw = safeGetStorage(STORAGE_KEYS.USERS);
+        const rRaw = safeGetStorage(STORAGE_KEYS.REPORTS);
+        const lRaw = safeGetStorage(STORAGE_KEYS.LOGS);
+        appState.users = uRaw ? JSON.parse(uRaw) : JSON.parse(JSON.stringify(DEFAULT_USERS));
         if (!Array.isArray(appState.users) || appState.users.length === 0) {
           appState.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
         }
-        appState.reports = rStr ? JSON.parse(rStr) : {};
-        appState.logs = lStr ? JSON.parse(lStr) : [];
+        appState.reports = rRaw ? JSON.parse(rRaw) : {};
+        appState.logs = lRaw ? JSON.parse(lRaw) : [];
       } catch (e) {
         appState.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
         appState.reports = {};
@@ -902,29 +879,96 @@
       safeSetStorage(STORAGE_KEYS.LOGS, JSON.stringify(appState.logs));
     }
 
-    // ĐỒNG BỘ VỚI GOOGLE APPS SCRIPT (GOOGLE SHEETS)
+    let toastTimer = null;
+    function showToast(msg, icon = '✅') {
+      const box = document.getElementById('toastBox');
+      const iconEl = document.getElementById('toastIcon');
+      const msgEl = document.getElementById('toastMsg');
+      if (!box || !msgEl) return;
+      if (iconEl) iconEl.textContent = icon;
+      msgEl.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3500);
+    }
+
+    function copyCurrentUrl() {
+      const url = window.location.href;
+      const inp = document.createElement('input');
+      inp.value = url;
+      document.body.appendChild(inp);
+      inp.select();
+      try {
+        document.execCommand('copy');
+        showToast('Đã sao chép đường link! Hãy dán vào Safari hoặc Chrome.', '📋');
+      } catch (e) {
+        showToast('Không thể tự động sao chép, vui lòng chép từ thanh địa chỉ.', '⚠️');
+      }
+      document.body.removeChild(inp);
+    }
+
+    // ĐỒNG BỘ VỚI GOOGLE APPS SCRIPT (GOOGLE SHEETS) - HỖ TRỢ ĐA KÊNH VƯỢT TƯỜNG LỬA TRÌNH DUYỆT
     let isSyncing = false;
+
+    function fetchJsonpFallback(url) {
+      return new Promise((resolve, reject) => {
+        const cbName = 'gasCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        const script = document.createElement('script');
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error('JSONP timeout'));
+        }, 18000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = function (data) {
+          cleanup();
+          resolve(data);
+        };
+
+        script.onerror = function () {
+          cleanup();
+          reject(new Error('JSONP network error'));
+        };
+
+        script.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cbName;
+        document.body.appendChild(script);
+      });
+    }
+
     async function syncFromServer(notify = false) {
       if (isSyncing) return;
       isSyncing = true;
       try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 8000);
-        const res = await fetch(GAS_API_URL + '?action=read&nocache=' + Date.now(), {
-          method: 'GET',
-          cache: 'no-store',
-          redirect: 'follow',
-          signal: controller.signal
-        });
-        clearTimeout(timer);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
+        let data = null;
+        const readUrl = GAS_API_URL + '?action=read&nocache=' + Date.now();
+
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 18000);
+          const res = await fetch(readUrl, {
+            method: 'GET',
+            cache: 'no-store',
+            redirect: 'follow',
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          data = await res.json();
+        } catch (fetchErr) {
+          // Dự phòng qua JSONP nếu Safari / Zalo chặn CORS redirect
+          data = await fetchJsonpFallback(readUrl);
+        }
 
         if (data && Array.isArray(data.users) && data.users.length > 0) {
-          // Thay thế đồng bộ danh sách chuẩn từ máy chủ Google Sheets
           appState.users = data.users;
         } else if (data && Array.isArray(data.users) && data.users.length === 0) {
-          // Lần đầu tiên sheet trống -> đẩy trọn gói danh sách hiện tại lên sheet
           await pushToServer('bulk_users', 'all_users', appState.users, false);
         }
 
@@ -953,19 +997,20 @@
         if (notify) showToast('Đã đồng bộ dữ liệu mới nhất từ máy chủ!', '🔄');
       } catch (err) {
         updateCloudUI(false);
-        if (notify) showToast('Kết nối máy chủ chậm, đang dùng dữ liệu trên thiết bị.', '⚠️');
+        if (notify) showToast('Chưa kết nối được Google Sheets (hãy kiểm tra quyền "Bất kỳ ai" trên Apps Script).', '⚠️');
       } finally {
         isSyncing = false;
       }
     }
 
     async function pushToServer(type, key, dataObj, isDelete = false) {
-      const payloadStr = JSON.stringify({
+      const payloadObj = {
         type: type,
         key: key,
         data: dataObj,
         delete: isDelete
-      });
+      };
+      const payloadStr = JSON.stringify(payloadObj);
       try {
         await fetch(GAS_API_URL + '?action=write&t=' + Date.now(), {
           method: 'POST',
@@ -973,6 +1018,16 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: payloadStr
         });
+
+        // Kênh gửi dự phòng qua tham số GET (nếu gói tin nhỏ) để đảm bảo 100% ghi được trên iOS
+        if (payloadStr.length < 6000) {
+          const encoded = encodeURIComponent(payloadStr);
+          fetch(GAS_API_URL + '?action=write&payload=' + encoded + '&t=' + Date.now(), {
+            method: 'GET',
+            mode: 'no-cors'
+          }).catch(() => {});
+        }
+
         updateCloudUI(true);
         return true;
       } catch (e) {

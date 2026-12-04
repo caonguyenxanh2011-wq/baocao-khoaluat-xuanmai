@@ -195,12 +195,12 @@
         <div class="flex items-center gap-2">
           <button
             type="button"
-            onclick="syncFromServer(true)"
-            class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1.5 transition"
-            title="Làm mới dữ liệu từ máy chủ"
+            onclick="forceFullCloudSync()"
+            class="px-3 py-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-600 text-xs font-semibold flex items-center gap-1.5 transition shadow-sm"
+            title="Đẩy dữ liệu lên máy chủ và tải bản mới nhất về"
           >
-            <span>🔄</span>
-            <span class="hidden sm:inline">Đồng bộ</span>
+            <span>☁️</span>
+            <span class="hidden sm:inline">Đồng bộ 2 chiều</span>
           </button>
           <button
             type="button"
@@ -560,9 +560,13 @@
         <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Danh Sách Tài Khoản & Nhân Sự Khoa Luật</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Quản trị viên có thể sửa thông tin cá nhân, đổi mật khẩu, thêm mới hoặc xem lịch sử đăng nhập từng người.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Quản trị viên có thể sửa thông tin cá nhân, đổi mật khẩu, thêm mới hoặc đẩy toàn bộ danh sách lên máy chủ cho các điện thoại khác.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="pushAllUsersToCloud()" class="px-3.5 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+              <span>☁️</span>
+              <span>Đẩy DS Lên Máy Chủ</span>
+            </button>
             <button type="button" onclick="openUserFormModal(null)" class="px-3.5 py-2.5 rounded-xl bg-blue-800 hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
               <span>➕</span>
               <span>Thêm Thành Viên</span>
@@ -905,7 +909,7 @@
       isSyncing = true;
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 6000);
+        const timer = setTimeout(() => controller.abort(), 8000);
         const res = await fetch(GAS_API_URL + '?action=read&nocache=' + Date.now(), {
           method: 'GET',
           cache: 'no-store',
@@ -923,7 +927,7 @@
           data.users.forEach(u => map.set(u.id, u));
           appState.users = Array.from(map.values());
         } else if (data && Array.isArray(data.users) && data.users.length === 0) {
-          // Lần đầu tiên sheet trống -> đẩy danh sách mặc định lên sheet
+          // Lần đầu tiên sheet trống -> đẩy danh sách hiện tại lên sheet
           for (const u of appState.users) {
             await pushToServer('user', u.id, u);
           }
@@ -968,48 +972,41 @@
         delete: isDelete
       });
       try {
-        // Gửi chuẩn POST với text/plain để tránh preflight CORS và nhận phản hồi thực từ Google Apps Script
-        const res = await fetch(GAS_API_URL + '?action=write&t=' + Date.now(), {
-          method: 'POST',
-          redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: payloadStr
-        });
-        if (!res.ok) throw new Error('POST failed');
-        updateCloudUI(true);
-      } catch (e) {
-        // Dự phòng qua chế độ no-cors nếu trình duyệt di động chặn đọc phản hồi redirect
-        try {
-          await fetch(GAS_API_URL + '?action=write&t=' + Date.now(), {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: payloadStr
-          });
-          updateCloudUI(true);
-        } catch (err2) {
-          updateCloudUI(false);
-        }
-      }
-    }
-
-    async function pushToServer(type, key, dataObj, isDelete = false) {
-      try {
-        await fetch(GAS_API_URL + '?action=write', {
+        await fetch(GAS_API_URL + '?action=write&t=' + Date.now(), {
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            type: type,
-            key: key,
-            data: dataObj,
-            delete: isDelete
-          })
+          body: payloadStr
         });
         updateCloudUI(true);
+        return true;
       } catch (e) {
         updateCloudUI(false);
+        return false;
       }
+    }
+
+    async function pushAllUsersToCloud() {
+      showToast('Đang đẩy toàn bộ ' + appState.users.length + ' tài khoản lên máy chủ...', '⏳');
+      let okCount = 0;
+      for (const u of appState.users) {
+        const ok = await pushToServer('user', u.id, u, false);
+        if (ok) okCount++;
+        await new Promise(r => setTimeout(r, 120));
+      }
+      await syncFromServer(false);
+      showToast(`Đã đồng bộ xong ${okCount}/${appState.users.length} tài khoản lên Google Sheets!`, '✅');
+    }
+
+    async function forceFullCloudSync() {
+      showToast('Đang đồng bộ 2 chiều với Google Sheets...', '🔄');
+      if (appState.currentUser && appState.currentUser.role === 'admin') {
+        for (const u of appState.users) {
+          await pushToServer('user', u.id, u, false);
+          await new Promise(r => setTimeout(r, 80));
+        }
+      }
+      await syncFromServer(true);
     }
 
     function updateCloudUI(online) {
@@ -1075,13 +1072,13 @@
 
       errBox.classList.add('hidden');
       btn.disabled = true;
-      btn.innerHTML = '<span>Đang kiểm tra tài khoản...</span>';
+      btn.innerHTML = '<span>Đang tải danh sách tài khoản từ máy chủ...</span>';
 
-      // Thử cập nhật danh sách tài khoản mới nhất từ máy chủ trong tối đa 2.5s
+      // Đợi tối đa 5 giây để điện thoại mới lấy đủ danh sách tài khoản từ Google Sheets
       try {
         await Promise.race([
           syncFromServer(false),
-          new Promise(resolve => setTimeout(resolve, 2500))
+          new Promise(resolve => setTimeout(resolve, 5000))
         ]);
       } catch (err) {}
 
@@ -1231,7 +1228,6 @@
       });
 
       refreshAllActiveViews();
-      // Tự động kéo dữ liệu mới nhất từ máy chủ mỗi khi chuyển tab
       syncFromServer(false);
     }
 
@@ -1335,7 +1331,6 @@
       });
       document.getElementById('statPersonalTopSection').textContent = maxW > 0 ? topSec : 'Chưa có dữ liệu';
 
-      // VẼ BIỂU ĐỒ CÁ NHÂN
       const ctx = document.getElementById('personalChart').getContext('2d');
       if (personalChartInstance) personalChartInstance.destroy();
       personalChartInstance = new Chart(ctx, {
@@ -1357,7 +1352,6 @@
         }
       });
 
-      // HIỂN THỊ BẢN TỔNG HỢP CÁ NHÂN
       const summaryBody = document.getElementById('personalSummaryBody');
       if (reports.length === 0) {
         summaryBody.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 text-slate-500 text-center">Chưa có dữ liệu báo cáo trong kỳ đã chọn.</div>`;
@@ -1405,7 +1399,6 @@
       appState.reports[user.id][dateVal] = reportObj;
       saveLocalData();
 
-      // Đẩy lên Google Sheets để Admin xem ngay
       pushToServer('report', `${user.id}_${dateVal}`, reportObj);
       renderPersonalView();
       showToast('Đã lưu báo cáo và gửi tự động về Quản trị viên!', '✅');
@@ -1426,7 +1419,6 @@
       const monthVal = document.getElementById('unitMonthInput').value;
       const yearVal = document.getElementById('unitYearInput').value;
 
-      // Cập nhật bộ lọc bộ môn
       const deptSel = document.getElementById('unitDeptFilter');
       const currentDept = deptSel.value || 'ALL';
       const depts = Array.from(new Set(appState.users.map(u => u.dept).filter(Boolean)));
@@ -1670,15 +1662,19 @@
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function (e) {
+      reader.onload = async function (e) {
         try {
           const parsed = JSON.parse(e.target.result);
           if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('Invalid');
           appState.users = parsed;
           saveLocalData();
-          parsed.forEach(u => pushToServer('user', u.id, u));
           renderAdminUsersTable();
-          showToast(`Đã khôi phục ${parsed.length} tài khoản và đồng bộ máy chủ!`, '✅');
+          showToast(`Đang đẩy ${parsed.length} tài khoản lên máy chủ cho các điện thoại khác...`, '⏳');
+          for (const u of parsed) {
+            await pushToServer('user', u.id, u);
+            await new Promise(r => setTimeout(r, 120));
+          }
+          showToast(`Đã khôi phục & đồng bộ ${parsed.length} tài khoản lên Google Sheets!`, '✅');
         } catch (err) {
           showToast('Tệp sao lưu không hợp lệ!', '⚠️');
         }
@@ -1944,7 +1940,6 @@
 
       loadLocalData();
 
-      // Khôi phục phiên đăng nhập nếu đang mở sẵn trên trình duyệt
       const savedUserId = safeGetStorage(STORAGE_KEYS.SESSION);
       if (savedUserId) {
         const found = appState.users.find(u => u.id === savedUserId);
@@ -1954,17 +1949,14 @@
         }
       }
 
-      // Đồng bộ ngầm với Google Sheets ngay sau khi giao diện sẵn sàng
       syncFromServer(false);
 
-      // Tự động đồng bộ định kỳ mỗi 15 giây giữa điện thoại và máy tính
       setInterval(() => {
         if (document.visibilityState === 'visible') {
           syncFromServer(false);
         }
       }, 15000);
 
-      // Đồng bộ ngay khi người dùng mở lại tab/ứng dụng trên điện thoại hoặc máy tính
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           syncFromServer(false);

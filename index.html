@@ -921,16 +921,11 @@
         const data = await res.json();
 
         if (data && Array.isArray(data.users) && data.users.length > 0) {
-          // Gộp danh sách từ máy chủ (ưu tiên bản cập nhật mới nhất trên máy chủ)
-          const map = new Map();
-          appState.users.forEach(u => map.set(u.id, u));
-          data.users.forEach(u => map.set(u.id, u));
-          appState.users = Array.from(map.values());
+          // Thay thế đồng bộ danh sách chuẩn từ máy chủ Google Sheets
+          appState.users = data.users;
         } else if (data && Array.isArray(data.users) && data.users.length === 0) {
-          // Lần đầu tiên sheet trống -> đẩy danh sách hiện tại lên sheet
-          for (const u of appState.users) {
-            await pushToServer('user', u.id, u);
-          }
+          // Lần đầu tiên sheet trống -> đẩy trọn gói danh sách hiện tại lên sheet
+          await pushToServer('bulk_users', 'all_users', appState.users, false);
         }
 
         if (data && data.reports && typeof data.reports === 'object') {
@@ -987,24 +982,22 @@
     }
 
     async function pushAllUsersToCloud() {
-      showToast('Đang đẩy toàn bộ ' + appState.users.length + ' tài khoản lên máy chủ...', '⏳');
-      let okCount = 0;
-      for (const u of appState.users) {
-        const ok = await pushToServer('user', u.id, u, false);
-        if (ok) okCount++;
-        await new Promise(r => setTimeout(r, 120));
-      }
+      showToast('Đang đẩy trọn gói ' + appState.users.length + ' tài khoản lên máy chủ...', '⏳');
+      const ok = await pushToServer('bulk_users', 'all_users', appState.users, false);
+      await new Promise(r => setTimeout(r, 800));
       await syncFromServer(false);
-      showToast(`Đã đồng bộ xong ${okCount}/${appState.users.length} tài khoản lên Google Sheets!`, '✅');
+      if (ok) {
+        showToast(`Đã đồng bộ trọn gói ${appState.users.length} tài khoản lên Google Sheets!`, '✅');
+      } else {
+        showToast('Không kết nối được máy chủ, vui lòng kiểm tra mạng!', '⚠️');
+      }
     }
 
     async function forceFullCloudSync() {
       showToast('Đang đồng bộ 2 chiều với Google Sheets...', '🔄');
       if (appState.currentUser && appState.currentUser.role === 'admin') {
-        for (const u of appState.users) {
-          await pushToServer('user', u.id, u, false);
-          await new Promise(r => setTimeout(r, 80));
-        }
+        await pushToServer('bulk_users', 'all_users', appState.users, false);
+        await new Promise(r => setTimeout(r, 600));
       }
       await syncFromServer(true);
     }
@@ -1633,6 +1626,7 @@
 
       saveLocalData();
       pushToServer('user', userObj.id, userObj);
+      pushToServer('bulk_users', 'all_users', appState.users, false);
       closeModal('userFormModal');
       renderAdminUsersTable();
       showToast('Đã lưu thông tin nhân sự và đồng bộ máy chủ!', '✅');
@@ -1645,6 +1639,7 @@
       appState.users.splice(idx, 1);
       saveLocalData();
       pushToServer('user', userId, removed, true);
+      pushToServer('bulk_users', 'all_users', appState.users, false);
       renderAdminUsersTable();
       showToast(`Đã xóa tài khoản ${removed.name}`, '🗑️');
     }
@@ -1669,12 +1664,10 @@
           appState.users = parsed;
           saveLocalData();
           renderAdminUsersTable();
-          showToast(`Đang đẩy ${parsed.length} tài khoản lên máy chủ cho các điện thoại khác...`, '⏳');
-          for (const u of parsed) {
-            await pushToServer('user', u.id, u);
-            await new Promise(r => setTimeout(r, 120));
-          }
-          showToast(`Đã khôi phục & đồng bộ ${parsed.length} tài khoản lên Google Sheets!`, '✅');
+          showToast(`Đang đẩy trọn gói ${parsed.length} tài khoản lên máy chủ...`, '⏳');
+          await pushToServer('bulk_users', 'all_users', parsed, false);
+          await new Promise(r => setTimeout(r, 800));
+          showToast(`Đã khôi phục & đồng bộ trọn gói ${parsed.length} tài khoản lên Google Sheets!`, '✅');
         } catch (err) {
           showToast('Tệp sao lưu không hợp lệ!', '⚠️');
         }

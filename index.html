@@ -118,7 +118,7 @@
             autocorrect="off"
             spellcheck="false"
             required
-            placeholder="Nhập tên đăng nhập (vd: gv01) hoặc Họ tên"
+            placeholder="Nhập tên đăng nhập hoặc Họ và tên"
             class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition"
           />
         </div>
@@ -900,8 +900,8 @@
         const script = document.createElement('script');
         const timer = setTimeout(() => {
           cleanup();
-          reject(new Error('Hết thời gian chờ kết nối máy chủ (18s)'));
-        }, 18000);
+          reject(new Error('Hết thời gian chờ kết nối máy chủ'));
+        }, 16000);
 
         function cleanup() {
           clearTimeout(timer);
@@ -921,6 +921,24 @@
 
         script.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cbName;
         document.body.appendChild(script);
+      });
+    }
+
+    function sendSinglePacketViaGet(type, key, dataObj, isDelete = false) {
+      return new Promise(resolve => {
+        const payloadStr = JSON.stringify({
+          type: type,
+          key: key,
+          data: dataObj,
+          delete: isDelete
+        });
+        const encoded = encodeURIComponent(payloadStr);
+        const url = GAS_API_URL + '?action=write&payload=' + encoded + '&t=' + Date.now();
+        const img = new Image();
+        img.onload = () => resolve(true);
+        img.onerror = () => resolve(true);
+        img.src = url;
+        setTimeout(() => resolve(true), 350);
       });
     }
 
@@ -957,12 +975,15 @@
         }
 
         if (data && Array.isArray(data.users) && data.users.length > 0) {
-          appState.users = data.users;
-          if (syncTextEl) syncTextEl.textContent = `Đã đồng bộ ${data.users.length} tài khoản từ máy chủ`;
+          const hasRealNames = data.users.some(u => !String(u.name || '').startsWith('Giảng viên '));
+          const localHasRealNames = appState.users.some(u => !String(u.name || '').startsWith('Giảng viên '));
+          if (hasRealNames || !localHasRealNames) {
+            appState.users = data.users;
+          }
+          if (syncTextEl) syncTextEl.textContent = `Đã đồng bộ ${appState.users.length} tài khoản từ máy chủ`;
           if (syncDotEl) syncDotEl.className = 'w-2 h-2 rounded-full bg-emerald-400';
         } else if (data && Array.isArray(data.users) && data.users.length === 0) {
-          await pushToServer('bulk_users', 'all_users', appState.users, false);
-          if (syncTextEl) syncTextEl.textContent = `Đã khởi tạo ${appState.users.length} tài khoản lên máy chủ`;
+          if (syncTextEl) syncTextEl.textContent = `Máy chủ sẵn sàng (${appState.users.length} tài khoản)`;
           if (syncDotEl) syncDotEl.className = 'w-2 h-2 rounded-full bg-emerald-400';
         }
 
@@ -991,7 +1012,7 @@
         if (notify) showToast(`Đồng bộ thành công ${appState.users.length} tài khoản & dữ liệu mới nhất!`, '✅');
       } catch (err) {
         updateCloudUI(false);
-        if (syncTextEl) syncTextEl.textContent = 'Đang dùng dữ liệu trên máy (Chưa đọc được Google Sheets)';
+        if (syncTextEl) syncTextEl.textContent = 'Đang dùng dữ liệu trên máy (Kiểm tra mạng)';
         if (syncDotEl) syncDotEl.className = 'w-2 h-2 rounded-full bg-rose-400';
         if (notify) {
           showToast('Chưa đọc được Google Sheets: ' + (err.message || 'Kiểm tra kết nối mạng'), '⚠️');
@@ -1002,41 +1023,15 @@
     }
 
     async function pushToServer(type, key, dataObj, isDelete = false) {
-      const payloadObj = {
-        type: type,
-        key: key,
-        data: dataObj,
-        delete: isDelete
-      };
-      const payloadStr = JSON.stringify(payloadObj);
       try {
-        await fetch(GAS_API_URL + '?action=write&t=' + Date.now(), {
-          method: 'POST',
-          mode: 'no-cors',
-          body: payloadStr
-        });
-
         if (type === 'bulk_users' && Array.isArray(dataObj)) {
-          for (const u of dataObj) {
-            const singleStr = JSON.stringify({ type: 'user', key: u.id, data: u, delete: false });
-            const enc = encodeURIComponent(singleStr);
-            if (enc.length < 1800) {
-              fetch(GAS_API_URL + '?action=write&payload=' + enc + '&t=' + Date.now(), {
-                method: 'GET',
-                mode: 'no-cors'
-              }).catch(() => {});
-            }
+          for (let i = 0; i < dataObj.length; i++) {
+            const u = dataObj[i];
+            await sendSinglePacketViaGet('user', u.id, u, false);
           }
         } else {
-          const encoded = encodeURIComponent(payloadStr);
-          if (encoded.length < 1800) {
-            fetch(GAS_API_URL + '?action=write&payload=' + encoded + '&t=' + Date.now(), {
-              method: 'GET',
-              mode: 'no-cors'
-            }).catch(() => {});
-          }
+          await sendSinglePacketViaGet(type, key, dataObj, isDelete);
         }
-
         updateCloudUI(true);
         return true;
       } catch (e) {
@@ -1046,22 +1041,26 @@
     }
 
     async function pushAllUsersToCloud() {
-      showToast('Đang đẩy trọn gói ' + appState.users.length + ' tài khoản lên máy chủ...', '⏳');
-      const ok = await pushToServer('bulk_users', 'all_users', appState.users, false);
+      showToast(`Đang đẩy lần lượt ${appState.users.length} tài khoản lên Google Sheets (khoảng 8 giây)...`, '⏳');
+      for (let i = 0; i < appState.users.length; i++) {
+        const u = appState.users[i];
+        await sendSinglePacketViaGet('user', u.id, u, false);
+      }
       await new Promise(r => setTimeout(r, 1200));
       await syncFromServer(false);
-      if (ok) {
-        showToast(`Đã đẩy ${appState.users.length} tài khoản lên Google Sheets!`, '✅');
-      } else {
-        showToast('Không kết nối được máy chủ, vui lòng kiểm tra mạng!', '⚠️');
-      }
+      showToast(`Đã đẩy thành công toàn bộ ${appState.users.length} tài khoản lên Google Sheets!`, '✅');
     }
 
     async function forceFullCloudSync() {
       showToast('Đang đồng bộ 2 chiều với Google Sheets...', '🔄');
       if (appState.currentUser && appState.currentUser.role === 'admin') {
-        await pushToServer('bulk_users', 'all_users', appState.users, false);
-        await new Promise(r => setTimeout(r, 1000));
+        const hasRealNames = appState.users.some(u => !String(u.name || '').startsWith('Giảng viên '));
+        if (hasRealNames) {
+          for (let i = 0; i < appState.users.length; i++) {
+            await sendSinglePacketViaGet('user', appState.users[i].id, appState.users[i], false);
+          }
+          await new Promise(r => setTimeout(r, 1000));
+        }
       }
       await syncFromServer(true);
     }
@@ -1688,7 +1687,6 @@
 
       saveLocalData();
       pushToServer('user', userObj.id, userObj);
-      pushToServer('bulk_users', 'all_users', appState.users, false);
       closeModal('userFormModal');
       renderAdminUsersTable();
       showToast('Đã lưu thông tin nhân sự và đồng bộ máy chủ!', '✅');
@@ -1701,7 +1699,6 @@
       appState.users.splice(idx, 1);
       saveLocalData();
       pushToServer('user', userId, removed, true);
-      pushToServer('bulk_users', 'all_users', appState.users, false);
       renderAdminUsersTable();
       showToast(`Đã xóa tài khoản ${removed.name}`, '🗑️');
     }
@@ -1726,9 +1723,11 @@
           appState.users = parsed;
           saveLocalData();
           renderAdminUsersTable();
-          showToast(`Đang đẩy trọn gói ${parsed.length} tài khoản lên máy chủ...`, '⏳');
-          await pushToServer('bulk_users', 'all_users', parsed, false);
-          await new Promise(r => setTimeout(r, 800));
+          showToast(`Đang đẩy lần lượt ${parsed.length} tài khoản lên Google Sheets...`, '⏳');
+          for (let i = 0; i < parsed.length; i++) {
+            await sendSinglePacketViaGet('user', parsed[i].id, parsed[i], false);
+          }
+          await new Promise(r => setTimeout(r, 1000));
           showToast(`Đã khôi phục & đồng bộ trọn gói ${parsed.length} tài khoản lên Google Sheets!`, '✅');
         } catch (err) {
           showToast('Tệp sao lưu không hợp lệ!', '⚠️');

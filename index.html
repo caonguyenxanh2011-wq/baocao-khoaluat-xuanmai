@@ -947,22 +947,18 @@
       isSyncing = true;
       try {
         let data = null;
-        const readUrl = GAS_API_URL + '?action=read&nocache=' + Date.now();
+        const readUrl = GAS_API_URL + '?action=read&t=' + Date.now();
 
         try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 18000);
+          // Gọi GET đơn giản không kèm custom headers để tránh CORS preflight bị Google chặn
           const res = await fetch(readUrl, {
             method: 'GET',
-            cache: 'no-store',
-            redirect: 'follow',
-            signal: controller.signal
+            redirect: 'follow'
           });
-          clearTimeout(timer);
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          data = await res.json();
+          const text = await res.text();
+          data = JSON.parse(text);
         } catch (fetchErr) {
-          // Dự phòng qua JSONP nếu Safari / Zalo chặn CORS redirect
+          // Dự phòng qua JSONP nếu trình duyệt chặn đọc response
           data = await fetchJsonpFallback(readUrl);
         }
 
@@ -996,10 +992,12 @@
           if (refreshedUser) appState.currentUser = refreshedUser;
           refreshAllActiveViews();
         }
-        if (notify) showToast('Đã đồng bộ dữ liệu mới nhất từ máy chủ!', '🔄');
+        if (notify) showToast(`Đã đồng bộ ${appState.users.length} tài khoản & dữ liệu mới nhất!`, '🔄');
       } catch (err) {
         updateCloudUI(false);
-        if (notify) showToast('Chưa kết nối được Google Sheets (hãy kiểm tra quyền "Bất kỳ ai" trên Apps Script).', '⚠️');
+        if (notify) {
+          showToast('Lỗi đọc dữ liệu: Hãy mở link Apps Script trên trình duyệt để kiểm tra xem có hiện chữ {"users":...} không.', '⚠️');
+        }
       } finally {
         isSyncing = false;
       }
@@ -1014,20 +1012,33 @@
       };
       const payloadStr = JSON.stringify(payloadObj);
       try {
+        // Kênh 1: POST no-cors chuẩn
         await fetch(GAS_API_URL + '?action=write&t=' + Date.now(), {
           method: 'POST',
           mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: payloadStr
         });
 
-        // Kênh gửi dự phòng qua tham số GET (nếu gói tin nhỏ) để đảm bảo 100% ghi được trên iOS
-        if (payloadStr.length < 6000) {
+        // Kênh 2: Nếu là danh sách bulk_users, gửi thêm từng tài khoản qua GET để đảm bảo không vượt giới hạn URL 2000 ký tự trên iOS/Android
+        if (type === 'bulk_users' && Array.isArray(dataObj)) {
+          for (const u of dataObj) {
+            const singleStr = JSON.stringify({ type: 'user', key: u.id, data: u, delete: false });
+            const enc = encodeURIComponent(singleStr);
+            if (enc.length < 1800) {
+              fetch(GAS_API_URL + '?action=write&payload=' + enc + '&t=' + Date.now(), {
+                method: 'GET',
+                mode: 'no-cors'
+              }).catch(() => {});
+            }
+          }
+        } else {
           const encoded = encodeURIComponent(payloadStr);
-          fetch(GAS_API_URL + '?action=write&payload=' + encoded + '&t=' + Date.now(), {
-            method: 'GET',
-            mode: 'no-cors'
-          }).catch(() => {});
+          if (encoded.length < 1800) {
+            fetch(GAS_API_URL + '?action=write&payload=' + encoded + '&t=' + Date.now(), {
+              method: 'GET',
+              mode: 'no-cors'
+            }).catch(() => {});
+          }
         }
 
         updateCloudUI(true);

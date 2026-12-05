@@ -900,7 +900,7 @@
         const script = document.createElement('script');
         const timer = setTimeout(() => {
           cleanup();
-          reject(new Error('Hết thời gian chờ JSONP (18s)'));
+          reject(new Error('Hết thời gian chờ kết nối máy chủ (18s)'));
         }, 18000);
 
         function cleanup() {
@@ -916,7 +916,7 @@
 
         script.onerror = function () {
           cleanup();
-          reject(new Error('Apps Script chưa trả về mã JS hợp lệ (Kiểm tra quyền Bất kỳ ai hoặc Mã.gs)'));
+          reject(new Error('Không thể đọc phản hồi từ Google Apps Script'));
         };
 
         script.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cbName;
@@ -935,13 +935,17 @@
         const readUrl = GAS_API_URL + '?action=read&t=' + Date.now();
 
         try {
+          const controller = new AbortController();
+          const id = setTimeout(() => controller.abort(), 14000);
           const res = await fetch(readUrl, {
             method: 'GET',
-            redirect: 'follow'
+            redirect: 'follow',
+            signal: controller.signal
           });
+          clearTimeout(id);
           const text = await res.text();
           if (text.trim().startsWith('<')) {
-            throw new Error('Google trả về trang HTML (thường do chưa chọn quyền Bất kỳ ai hoặc lỗi Mã.gs)');
+            throw new Error('Google trả về trang HTML');
           }
           data = JSON.parse(text);
         } catch (fetchErr) {
@@ -990,7 +994,7 @@
         if (syncTextEl) syncTextEl.textContent = 'Đang dùng dữ liệu trên máy (Chưa đọc được Google Sheets)';
         if (syncDotEl) syncDotEl.className = 'w-2 h-2 rounded-full bg-rose-400';
         if (notify) {
-          showToast('Chưa đọc được Google Sheets: ' + (err.message || 'Kiểm tra lại Mã.gs'), '⚠️');
+          showToast('Chưa đọc được Google Sheets: ' + (err.message || 'Kiểm tra kết nối mạng'), '⚠️');
         }
       } finally {
         isSyncing = false;
@@ -1044,7 +1048,7 @@
     async function pushAllUsersToCloud() {
       showToast('Đang đẩy trọn gói ' + appState.users.length + ' tài khoản lên máy chủ...', '⏳');
       const ok = await pushToServer('bulk_users', 'all_users', appState.users, false);
-      await new Promise(r => setTimeout(r, 1000));
+      await new Promise(r => setTimeout(r, 1200));
       await syncFromServer(false);
       if (ok) {
         showToast(`Đã đẩy ${appState.users.length} tài khoản lên Google Sheets!`, '✅');
@@ -1057,7 +1061,7 @@
       showToast('Đang đồng bộ 2 chiều với Google Sheets...', '🔄');
       if (appState.currentUser && appState.currentUser.role === 'admin') {
         await pushToServer('bulk_users', 'all_users', appState.users, false);
-        await new Promise(r => setTimeout(r, 800));
+        await new Promise(r => setTimeout(r, 1000));
       }
       await syncFromServer(true);
     }

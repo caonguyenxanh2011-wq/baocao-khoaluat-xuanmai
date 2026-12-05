@@ -760,7 +760,7 @@
 
   <!-- ================= MÃ JAVASCRIPT CHÍNH ================= -->
   <script>
-    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyvvTzDAve3QgaBxBeQXsdzT0WOFx36eklICpHfuLRfg_6GtF1CDsAHvd9ezWlqp4bMIw/exec';
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbze9ngI3dSSByS49N8FuuwIWdUo_d7ReT2t6uVtOAj4cSNn_Dnj0X3GbCr55GRX4R4e-Q/exec';
 
     const STORAGE_KEYS = {
       USERS: 'kl_users_v4',
@@ -840,7 +840,6 @@
 
     function loadLocalData() {
       try {
-        // Kế thừa dữ liệu từ bản v3 nếu có
         const uRaw = safeGetStorage(STORAGE_KEYS.USERS) || safeGetStorage('kl_users_v3');
         const rRaw = safeGetStorage(STORAGE_KEYS.REPORTS) || safeGetStorage('kl_reports_v3');
         const lRaw = safeGetStorage(STORAGE_KEYS.LOGS) || safeGetStorage('kl_logs_v3');
@@ -893,7 +892,6 @@
       document.body.removeChild(inp);
     }
 
-    // ĐỒNG BỘ GOOGLE APPS SCRIPT ĐA KÊNH (FETCH + JSONP)
     let isSyncing = false;
 
     function fetchJsonpFallback(url) {
@@ -934,7 +932,6 @@
 
       try {
         let data = null;
-        let lastErrDetail = '';
         const readUrl = GAS_API_URL + '?action=read&t=' + Date.now();
 
         try {
@@ -948,7 +945,6 @@
           }
           data = JSON.parse(text);
         } catch (fetchErr) {
-          lastErrDetail = fetchErr.message || 'Fetch error';
           data = await fetchJsonpFallback(readUrl);
         }
 

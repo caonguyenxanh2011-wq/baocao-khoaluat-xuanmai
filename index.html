@@ -83,9 +83,9 @@
   </div>
 
   <!-- TOAST THÔNG BÁO -->
-  <div id="toastBox" class="fixed top-4 right-4 z-[9999] hidden max-w-sm w-[calc(100%-2rem)] bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3 transition-all duration-300">
-    <span id="toastIcon" class="text-lg">✅</span>
-    <span id="toastMsg" class="text-sm font-medium leading-snug">Thao tác thành công</span>
+  <div id="toastBox" class="fixed top-4 right-4 z-[9999] hidden max-w-md w-[calc(100%-2rem)] bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3 transition-all duration-300">
+    <span id="toastIcon" class="text-lg shrink-0">✅</span>
+    <span id="toastMsg" class="text-xs sm:text-sm font-medium leading-snug">Thao tác thành công</span>
   </div>
 
   <!-- ================= MÀN HÌNH ĐĂNG NHẬP ================= -->
@@ -100,8 +100,8 @@
         <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">KHOA LUẬT</h1>
         <p class="text-blue-200 text-xs sm:text-sm mt-1">Hệ Thống Quản Lý & Thống Kê Kết Quả Công Tác</p>
         <div id="loginSyncBadge" class="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full bg-white/10 text-[11px] text-emerald-300 border border-white/15">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="loginSyncText">Đã kết nối máy chủ Google Sheets</span>
+          <span id="loginSyncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="loginSyncText">Đang tải danh sách tài khoản từ máy chủ...</span>
         </div>
       </div>
 
@@ -150,7 +150,7 @@
           </div>
         </div>
 
-        <div id="loginErrorBox" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
+        <div id="loginErrorBox" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium leading-relaxed"></div>
 
         <button
           id="loginSubmitBtn"
@@ -196,7 +196,7 @@
           <button
             type="button"
             onclick="forceFullCloudSync()"
-            class="px-3 py-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-600 text-xs font-semibold flex items-center gap-1.5 transition shadow-sm"
+            class="px-3 py-2 rounded-xl bg-emerald-600/90 hover:bg-emerald-600 text-xs font-semibold flex items-center gap-1.5 transition shadow-sm"
             title="Đẩy dữ liệu lên máy chủ và tải bản mới nhất về"
           >
             <span>☁️</span>
@@ -273,7 +273,6 @@
 
       <!-- ==================== TAB 1: CÁ NHÂN ==================== -->
       <section id="tabPersonal" class="space-y-6">
-        <!-- THANH CHỌN KỲ BÁO CÁO & HÀNH ĐỘNG -->
         <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div class="flex flex-wrap items-center gap-3">
             <div>
@@ -352,7 +351,7 @@
           </div>
         </div>
 
-        <!-- BIỂU MẪU NHẬP LIỆU THEO NGÀY (ẨN KHI XEM THÁNG/NĂM) -->
+        <!-- BIỂU MẪU NHẬP LIỆU THEO NGÀY -->
         <div id="personalDayEditorCard" class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
             <div>
@@ -372,7 +371,6 @@
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <!-- Mục 1 -->
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
                 <label class="text-xs sm:text-sm font-bold text-slate-800">1. Công tác giảng dạy</label>
@@ -381,7 +379,6 @@
               <textarea id="field_s1" rows="4" oninput="enforceWordLimit('field_s1', 'wc_s1')" placeholder="Nhập kết quả giảng dạy, hướng dẫn khóa luận, chấm thi..." class="w-full p-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none"></textarea>
             </div>
 
-            <!-- Mục 2 -->
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
                 <label class="text-xs sm:text-sm font-bold text-slate-800">2. Công tác nghiên cứu khoa học</label>
@@ -390,7 +387,6 @@
               <textarea id="field_s2" rows="4" oninput="enforceWordLimit('field_s2', 'wc_s2')" placeholder="Nhập bài báo khoa học, đề tài NCKH, hội thảo, giáo trình..." class="w-full p-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none"></textarea>
             </div>
 
-            <!-- Mục 3 -->
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
                 <label class="text-xs sm:text-sm font-bold text-slate-800">3. Công tác khác</label>
@@ -399,7 +395,6 @@
               <textarea id="field_s3" rows="4" oninput="enforceWordLimit('field_s3', 'wc_s3')" placeholder="Nhập công tác đoàn thể, cố vấn học tập, hành chính, kiêm nhiệm..." class="w-full p-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none"></textarea>
             </div>
 
-            <!-- Mục 4 -->
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
                 <label class="text-xs sm:text-sm font-bold text-slate-800">4. Khó khăn, vướng mắc</label>
@@ -408,7 +403,6 @@
               <textarea id="field_s4" rows="4" oninput="enforceWordLimit('field_s4', 'wc_s4')" placeholder="Nêu rõ khó khăn, vướng mắc phát sinh trong quá trình thực hiện..." class="w-full p-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none"></textarea>
             </div>
 
-            <!-- Mục 5 -->
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
                 <label class="text-xs sm:text-sm font-bold text-slate-800">5. Kiến nghị, đề xuất</label>
@@ -417,7 +411,6 @@
               <textarea id="field_s5" rows="4" oninput="enforceWordLimit('field_s5', 'wc_s5')" placeholder="Nhập kiến nghị, đề xuất với Lãnh đạo Khoa / Nhà trường..." class="w-full p-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none"></textarea>
             </div>
 
-            <!-- Mục II -->
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
                 <label class="text-xs sm:text-sm font-bold text-slate-800">II. Dự kiến nhiệm vụ trọng tâm tiếp theo và thời gian tới</label>
@@ -498,7 +491,6 @@
           </div>
         </div>
 
-        <!-- THẺ CHỈ SỐ ĐƠN VỊ -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
             <p class="text-xs font-semibold text-slate-500">Tổng nhân sự Khoa</p>
@@ -522,7 +514,6 @@
           </div>
         </div>
 
-        <!-- BIỂU ĐỒ ĐƠN VỊ -->
         <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
           <h3 class="text-sm font-bold text-slate-800 mb-3">📊 Biểu Đồ Thống Kê Khối Lượng Công Tác Toàn Khoa Luật</h3>
           <div class="h-64 w-full">
@@ -530,7 +521,6 @@
           </div>
         </div>
 
-        <!-- BẢNG TỔNG HỢP TỪNG THÀNH VIÊN -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between">
             <h3 class="text-base font-extrabold text-slate-900">Chi Tiết Báo Cáo Của Từng Thành Viên</h3>
@@ -770,14 +760,13 @@
 
   <!-- ================= MÃ JAVASCRIPT CHÍNH ================= -->
   <script>
-    // ĐƯỜNG LINK MÁY CHỦ GOOGLE APPS SCRIPT MỚI NHẤT ĐÃ ĐƯỢC GẮN CỐ ĐỊNH
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyvvTzDAve3QgaBxBeQXsdzT0WOFx36eklICpHfuLRfg_6GtF1CDsAHvd9ezWlqp4bMIw/exec';
 
     const STORAGE_KEYS = {
-      USERS: 'kl_users_v3',
-      REPORTS: 'kl_reports_v3',
-      LOGS: 'kl_logs_v3',
-      SESSION: 'kl_session_v3'
+      USERS: 'kl_users_v4',
+      REPORTS: 'kl_reports_v4',
+      LOGS: 'kl_logs_v4',
+      SESSION: 'kl_session_v4'
     };
 
     const SECTION_LABELS = [
@@ -789,7 +778,6 @@
       { key: 's6', title: 'II. Dự kiến nhiệm vụ trọng tâm tiếp theo và thời gian tới', short: 'Kế hoạch tới' }
     ];
 
-    // DANH SÁCH MẶC ĐỊNH (QUẢN TRỊ VIÊN TRẦN VĂN SƠN + 23 CÁN BỘ KHOA LUẬT)
     const DEFAULT_USERS = [
       {
         id: 'admin_1',
@@ -832,7 +820,6 @@
     let personalChartInstance = null;
     let unitChartInstance = null;
 
-    // BẢO VỆ BỘ NHỚ TRÌNH DUYỆT TRÊN SAFARI / ZALO IN-APP
     function safeGetStorage(key) {
       try {
         return localStorage.getItem(key) || sessionStorage.getItem(key);
@@ -842,12 +829,8 @@
     }
 
     function safeSetStorage(key, val) {
-      try {
-        localStorage.setItem(key, val);
-      } catch (e) {}
-      try {
-        sessionStorage.setItem(key, val);
-      } catch (e) {}
+      try { localStorage.setItem(key, val); } catch (e) {}
+      try { sessionStorage.setItem(key, val); } catch (e) {}
     }
 
     function safeRemoveStorage(key) {
@@ -857,9 +840,10 @@
 
     function loadLocalData() {
       try {
-        const uRaw = safeGetStorage(STORAGE_KEYS.USERS);
-        const rRaw = safeGetStorage(STORAGE_KEYS.REPORTS);
-        const lRaw = safeGetStorage(STORAGE_KEYS.LOGS);
+        // Kế thừa dữ liệu từ bản v3 nếu có
+        const uRaw = safeGetStorage(STORAGE_KEYS.USERS) || safeGetStorage('kl_users_v3');
+        const rRaw = safeGetStorage(STORAGE_KEYS.REPORTS) || safeGetStorage('kl_reports_v3');
+        const lRaw = safeGetStorage(STORAGE_KEYS.LOGS) || safeGetStorage('kl_logs_v3');
         appState.users = uRaw ? JSON.parse(uRaw) : JSON.parse(JSON.stringify(DEFAULT_USERS));
         if (!Array.isArray(appState.users) || appState.users.length === 0) {
           appState.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
@@ -891,7 +875,7 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         box.classList.add('hidden');
-      }, 3500);
+      }, 4500);
     }
 
     function copyCurrentUrl() {
@@ -909,7 +893,7 @@
       document.body.removeChild(inp);
     }
 
-    // ĐỒNG BỘ VỚI GOOGLE APPS SCRIPT (GOOGLE SHEETS) - HỖ TRỢ ĐA KÊNH VƯỢT TƯỜNG LỬA TRÌNH DUYỆT
+    // ĐỒNG BỘ GOOGLE APPS SCRIPT ĐA KÊNH (FETCH + JSONP)
     let isSyncing = false;
 
     function fetchJsonpFallback(url) {
@@ -918,7 +902,7 @@
         const script = document.createElement('script');
         const timer = setTimeout(() => {
           cleanup();
-          reject(new Error('JSONP timeout'));
+          reject(new Error('Hết thời gian chờ JSONP (18s)'));
         }, 18000);
 
         function cleanup() {
@@ -934,7 +918,7 @@
 
         script.onerror = function () {
           cleanup();
-          reject(new Error('JSONP network error'));
+          reject(new Error('Apps Script chưa trả về mã JS hợp lệ (Kiểm tra quyền Bất kỳ ai hoặc Mã.gs)'));
         };
 
         script.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cbName;
@@ -945,29 +929,41 @@
     async function syncFromServer(notify = false) {
       if (isSyncing) return;
       isSyncing = true;
+      const syncTextEl = document.getElementById('loginSyncText');
+      const syncDotEl = document.getElementById('loginSyncDot');
+
       try {
         let data = null;
+        let lastErrDetail = '';
         const readUrl = GAS_API_URL + '?action=read&t=' + Date.now();
 
         try {
-          // Gọi GET đơn giản không kèm custom headers để tránh CORS preflight bị Google chặn
           const res = await fetch(readUrl, {
             method: 'GET',
             redirect: 'follow'
           });
           const text = await res.text();
+          if (text.trim().startsWith('<')) {
+            throw new Error('Google trả về trang HTML (thường do chưa chọn quyền Bất kỳ ai hoặc lỗi Mã.gs)');
+          }
           data = JSON.parse(text);
         } catch (fetchErr) {
-          // Dự phòng qua JSONP nếu trình duyệt chặn đọc response
+          lastErrDetail = fetchErr.message || 'Fetch error';
           data = await fetchJsonpFallback(readUrl);
+        }
+
+        if (data && data.error) {
+          throw new Error('Lỗi từ Mã.gs: ' + data.error);
         }
 
         if (data && Array.isArray(data.users) && data.users.length > 0) {
           appState.users = data.users;
-          const syncTextEl = document.getElementById('loginSyncText');
           if (syncTextEl) syncTextEl.textContent = `Đã đồng bộ ${data.users.length} tài khoản từ máy chủ`;
+          if (syncDotEl) syncDotEl.className = 'w-2 h-2 rounded-full bg-emerald-400';
         } else if (data && Array.isArray(data.users) && data.users.length === 0) {
           await pushToServer('bulk_users', 'all_users', appState.users, false);
+          if (syncTextEl) syncTextEl.textContent = `Đã khởi tạo ${appState.users.length} tài khoản lên máy chủ`;
+          if (syncDotEl) syncDotEl.className = 'w-2 h-2 rounded-full bg-emerald-400';
         }
 
         if (data && data.reports && typeof data.reports === 'object') {
@@ -992,11 +988,13 @@
           if (refreshedUser) appState.currentUser = refreshedUser;
           refreshAllActiveViews();
         }
-        if (notify) showToast(`Đã đồng bộ ${appState.users.length} tài khoản & dữ liệu mới nhất!`, '🔄');
+        if (notify) showToast(`Đồng bộ thành công ${appState.users.length} tài khoản & dữ liệu mới nhất!`, '✅');
       } catch (err) {
         updateCloudUI(false);
+        if (syncTextEl) syncTextEl.textContent = 'Đang dùng dữ liệu trên máy (Chưa đọc được Google Sheets)';
+        if (syncDotEl) syncDotEl.className = 'w-2 h-2 rounded-full bg-rose-400';
         if (notify) {
-          showToast('Lỗi đọc dữ liệu: Hãy mở link Apps Script trên trình duyệt để kiểm tra xem có hiện chữ {"users":...} không.', '⚠️');
+          showToast('Chưa đọc được Google Sheets: ' + (err.message || 'Kiểm tra lại Mã.gs'), '⚠️');
         }
       } finally {
         isSyncing = false;
@@ -1012,14 +1010,12 @@
       };
       const payloadStr = JSON.stringify(payloadObj);
       try {
-        // Kênh 1: POST no-cors chuẩn
         await fetch(GAS_API_URL + '?action=write&t=' + Date.now(), {
           method: 'POST',
           mode: 'no-cors',
           body: payloadStr
         });
 
-        // Kênh 2: Nếu là danh sách bulk_users, gửi thêm từng tài khoản qua GET để đảm bảo không vượt giới hạn URL 2000 ký tự trên iOS/Android
         if (type === 'bulk_users' && Array.isArray(dataObj)) {
           for (const u of dataObj) {
             const singleStr = JSON.stringify({ type: 'user', key: u.id, data: u, delete: false });
@@ -1052,10 +1048,10 @@
     async function pushAllUsersToCloud() {
       showToast('Đang đẩy trọn gói ' + appState.users.length + ' tài khoản lên máy chủ...', '⏳');
       const ok = await pushToServer('bulk_users', 'all_users', appState.users, false);
-      await new Promise(r => setTimeout(r, 800));
+      await new Promise(r => setTimeout(r, 1000));
       await syncFromServer(false);
       if (ok) {
-        showToast(`Đã đồng bộ trọn gói ${appState.users.length} tài khoản lên Google Sheets!`, '✅');
+        showToast(`Đã đẩy ${appState.users.length} tài khoản lên Google Sheets!`, '✅');
       } else {
         showToast('Không kết nối được máy chủ, vui lòng kiểm tra mạng!', '⚠️');
       }
@@ -1065,7 +1061,7 @@
       showToast('Đang đồng bộ 2 chiều với Google Sheets...', '🔄');
       if (appState.currentUser && appState.currentUser.role === 'admin') {
         await pushToServer('bulk_users', 'all_users', appState.users, false);
-        await new Promise(r => setTimeout(r, 600));
+        await new Promise(r => setTimeout(r, 800));
       }
       await syncFromServer(true);
     }
@@ -1083,7 +1079,6 @@
       }
     }
 
-    // NHẬN DIỆN THIẾT BỊ & TRÌNH DUYỆT (iOS / ANDROID / WINDOWS / MAC / ZALO)
     function detectDeviceInfo() {
       const ua = navigator.userAgent || '';
       let deviceType = 'Desktop';
@@ -1123,7 +1118,6 @@
       inp.type = inp.type === 'password' ? 'text' : 'password';
     }
 
-    // XỬ LÝ ĐĂNG NHẬP
     async function handleLogin(e) {
       if (e) e.preventDefault();
       const rawInput = document.getElementById('loginUsername').value.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -1135,11 +1129,10 @@
       btn.disabled = true;
       btn.innerHTML = '<span>Đang đồng bộ danh sách tài khoản...</span>';
 
-      // Đợi tối đa 8 giây để điện thoại mới tải trọn vẹn danh sách từ Google Sheets
       try {
         await Promise.race([
           syncFromServer(false),
-          new Promise(resolve => setTimeout(resolve, 8000))
+          new Promise(resolve => setTimeout(resolve, 9000))
         ]);
       } catch (err) {}
 
@@ -1155,7 +1148,7 @@
       btn.innerHTML = '<span>Đăng Nhập Hệ Thống</span><span>&rarr;</span>';
 
       if (!matchedUser) {
-        errBox.textContent = `Sai thông tin hoặc mật khẩu (Hệ thống đang có ${appState.users.length} tài khoản). Vui lòng kiểm tra lại mật khẩu.`;
+        errBox.textContent = `Sai thông tin hoặc mật khẩu (Hiện thiết bị đang có ${appState.users.length} tài khoản). Vui lòng kiểm tra lại.`;
         errBox.classList.remove('hidden');
         return;
       }
@@ -1305,7 +1298,6 @@
       }
     }
 
-    // ĐẾM TỪ & GIỚI HẠN 500 TỪ / MỤC
     function countWords(text) {
       const cleaned = String(text || '').trim();
       if (!cleaned) return 0;
@@ -1469,7 +1461,6 @@
       showToast('Đã lưu báo cáo và gửi tự động về Quản trị viên!', '✅');
     }
 
-    // ==================== TỔNG HỢP ĐƠN VỊ (ADMIN) ====================
     function onUnitFilterChange() {
       const mode = document.getElementById('unitPeriodType').value;
       document.getElementById('unitDayWrap').classList.toggle('hidden', mode !== 'day');
@@ -1604,7 +1595,6 @@
       document.getElementById('detailModal').classList.remove('hidden');
     }
 
-    // ==================== QUẢN LÝ NHÂN SỰ (ADMIN) ====================
     function renderAdminUsersTable() {
       const tbody = document.getElementById('adminUsersTableBody');
       tbody.innerHTML = appState.users.map(u => {
@@ -1747,7 +1737,6 @@
       reader.readAsText(file);
     }
 
-    // ==================== NHẬT KÝ ĐĂNG NHẬP & THIẾT BỊ (ADMIN) ====================
     function viewUserLoginHistory(userId) {
       switchMainTab('loginLogs');
       const sel = document.getElementById('logUserFilter');
@@ -1820,7 +1809,6 @@
       a.click();
     }
 
-    // ĐỔI MẬT KHẨU CÁ NHÂN
     function openChangeMyPasswordModal() {
       document.getElementById('newMyPassword').value = appState.currentUser ? appState.currentUser.password : '';
       document.getElementById('changePwdModal').classList.remove('hidden');
@@ -1846,7 +1834,6 @@
       document.getElementById(id).classList.add('hidden');
     }
 
-    // ==================== IN A4, XUẤT WORD & EXCEL ====================
     function buildReportHtmlDocument(scope) {
       if (scope === 'personal') {
         const user = appState.currentUser;
@@ -1997,7 +1984,6 @@
         .replace(/"/g, '&quot;');
     }
 
-    // KHỞI CHẠY ỨNG DỤNG KHI MỞ TRANG
     window.addEventListener('DOMContentLoaded', () => {
       if (/Zalo/i.test(navigator.userAgent || '')) {
         document.getElementById('zaloBanner').classList.remove('hidden');

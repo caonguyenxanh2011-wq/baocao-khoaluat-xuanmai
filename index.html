@@ -924,6 +924,26 @@
       });
     }
 
+    async function fetchViaCorsRelay(targetUrl) {
+      const proxies = [
+        'https://api.allorigins.win/raw?url=' + encodeURIComponent(targetUrl),
+        'https://corsproxy.io/?' + encodeURIComponent(targetUrl)
+      ];
+      for (const pUrl of proxies) {
+        try {
+          const controller = new AbortController();
+          const tid = setTimeout(() => controller.abort(), 12000);
+          const res = await fetch(pUrl, { signal: controller.signal });
+          clearTimeout(tid);
+          const txt = await res.text();
+          if (txt && txt.trim().startsWith('{')) {
+            return JSON.parse(txt);
+          }
+        } catch (e) {}
+      }
+      throw new Error('Không thể đọc phản hồi từ Google Apps Script');
+    }
+
     function sendSinglePacketViaGet(type, key, dataObj, isDelete = false) {
       return new Promise(resolve => {
         const payloadStr = JSON.stringify({
@@ -954,20 +974,26 @@
 
         try {
           const controller = new AbortController();
-          const id = setTimeout(() => controller.abort(), 14000);
+          const id = setTimeout(() => controller.abort(), 10000);
           const res = await fetch(readUrl, {
             method: 'GET',
+            mode: 'cors',
+            credentials: 'omit',
             redirect: 'follow',
             signal: controller.signal
           });
           clearTimeout(id);
           const text = await res.text();
-          if (text.trim().startsWith('<')) {
-            throw new Error('Google trả về trang HTML');
+          if (!text || text.trim().startsWith('<')) {
+            throw new Error('HTML response');
           }
           data = JSON.parse(text);
         } catch (fetchErr) {
-          data = await fetchJsonpFallback(readUrl);
+          try {
+            data = await fetchJsonpFallback(readUrl);
+          } catch (jsonpErr) {
+            data = await fetchViaCorsRelay(readUrl);
+          }
         }
 
         if (data && data.error) {

@@ -1186,26 +1186,21 @@
         let data = null;
         const readUrl = GAS_API_URL + '?action=read&t=' + Date.now();
 
+        // Kênh 1: Gọi fetch thuần túy không kèm options để trình duyệt theo dõi chuyển hướng 302 của Google tự nhiên
         try {
-          const controller = new AbortController();
-          const id = setTimeout(() => controller.abort(), 10000);
-          const res = await fetch(readUrl, {
-            method: 'GET',
-            mode: 'cors',
-            credentials: 'omit',
-            redirect: 'follow',
-            signal: controller.signal
-          });
-          clearTimeout(id);
+          const res = await fetch(readUrl);
           const text = await res.text();
-          if (!text || text.trim().startsWith('<')) {
-            throw new Error('HTML response');
+          if (text && text.trim().startsWith('{')) {
+            data = JSON.parse(text);
+          } else {
+            throw new Error('Phản hồi không phải JSON');
           }
-          data = JSON.parse(text);
         } catch (fetchErr) {
+          // Kênh 2: JSONP dự phòng
           try {
             data = await fetchJsonpFallback(readUrl);
           } catch (jsonpErr) {
+            // Kênh 3: Proxy dự phòng
             data = await fetchViaCorsRelay(readUrl);
           }
         }

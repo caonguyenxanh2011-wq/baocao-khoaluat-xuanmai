@@ -763,10 +763,10 @@
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbze9ngI3dSSByS49N8FuuwIWdUo_d7ReT2t6uVtOAj4cSNn_Dnj0X3GbCr55GRX4R4e-Q/exec';
 
     const STORAGE_KEYS = {
-      USERS: 'kl_users_v5',
-      REPORTS: 'kl_reports_v5',
-      LOGS: 'kl_logs_v5',
-      SESSION: 'kl_session_v5'
+      USERS: 'kl_users_v6',
+      REPORTS: 'kl_reports_v6',
+      LOGS: 'kl_logs_v6',
+      SESSION: 'kl_session_v6'
     };
 
     const SECTION_LABELS = [
@@ -1051,15 +1051,18 @@
 
     function loadLocalData() {
       try {
-        const uRaw = safeGetStorage(STORAGE_KEYS.USERS) || safeGetStorage('kl_users_v3');
-        const rRaw = safeGetStorage(STORAGE_KEYS.REPORTS) || safeGetStorage('kl_reports_v3');
-        const lRaw = safeGetStorage(STORAGE_KEYS.LOGS) || safeGetStorage('kl_logs_v3');
-        appState.users = uRaw ? JSON.parse(uRaw) : JSON.parse(JSON.stringify(DEFAULT_USERS));
-        if (!Array.isArray(appState.users) || appState.users.length === 0) {
+        const uRaw = safeGetStorage(STORAGE_KEYS.USERS);
+        const rRaw = safeGetStorage(STORAGE_KEYS.REPORTS) || safeGetStorage('kl_reports_v5') || safeGetStorage('kl_reports_v3');
+        const lRaw = safeGetStorage(STORAGE_KEYS.LOGS) || safeGetStorage('kl_logs_v5') || safeGetStorage('kl_logs_v3');
+        let parsedUsers = uRaw ? JSON.parse(uRaw) : null;
+        if (!Array.isArray(parsedUsers) || parsedUsers.length === 0 || parsedUsers.some(u => String(u.name || '').startsWith('Giảng viên '))) {
           appState.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
+        } else {
+          appState.users = parsedUsers;
         }
         appState.reports = rRaw ? JSON.parse(rRaw) : {};
         appState.logs = lRaw ? JSON.parse(lRaw) : [];
+        saveLocalData();
       } catch (e) {
         appState.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
         appState.reports = {};

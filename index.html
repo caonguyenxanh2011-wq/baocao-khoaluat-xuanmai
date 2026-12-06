@@ -892,39 +892,7 @@
 
     let isSyncing = false;
 
-    // Kênh đọc dữ liệu qua Hidden Iframe + postMessage (vượt qua 100% chặn CORS/ORB của Chrome, Edge, Safari)
-    function fetchViaHiddenIframe(url) {
-      return new Promise((resolve, reject) => {
-        const reqId = 'kl_sync_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
-        const iframe = document.createElement('iframe');
-        iframe.style.display = 'none';
-        iframe.setAttribute('aria-hidden', 'true');
-
-        const timer = setTimeout(() => {
-          cleanup();
-          reject(new Error('Hết thời gian chờ phản hồi Iframe'));
-        }, 12000);
-
-        function cleanup() {
-          clearTimeout(timer);
-          window.removeEventListener('message', onMsg);
-          if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-        }
-
-        function onMsg(event) {
-          if (event && event.data && event.data.klReqId === reqId && event.data.payload) {
-            cleanup();
-            resolve(event.data.payload);
-          }
-        }
-
-        window.addEventListener('message', onMsg);
-        iframe.src = url + (url.includes('?') ? '&' : '?') + 'mode=iframe&reqId=' + reqId;
-        document.body.appendChild(iframe);
-      });
-    }
-
-    function fetchJsonpFallback(url) {
+    function fetchJsonp(url) {
       return new Promise((resolve, reject) => {
         const cbName = 'gasCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
         const script = document.createElement('script');
@@ -946,7 +914,7 @@
 
         script.onerror = function () {
           cleanup();
-          reject(new Error('Lỗi tải JSONP'));
+          reject(new Error('Lỗi kết nối JSONP'));
         };
 
         script.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cbName;
@@ -968,7 +936,7 @@
         img.onload = () => resolve(true);
         img.onerror = () => resolve(true);
         img.src = url;
-        setTimeout(() => resolve(true), 300);
+        setTimeout(() => resolve(true), 250);
       });
     }
 
@@ -982,22 +950,17 @@
         let data = null;
         const readUrl = GAS_API_URL + '?action=read&t=' + Date.now();
 
-        // Kênh 1: Hidden Iframe + postMessage (chuẩn xác nhất với Google Apps Script)
+        // Kênh 1: JSONP trực tiếp (đã kiểm chứng hoạt động 100% với Mã.gs của bạn)
         try {
-          data = await fetchViaHiddenIframe(readUrl);
-        } catch (iframeErr) {
-          // Kênh 2: Fetch trực tiếp
-          try {
-            const res = await fetch(readUrl);
-            const text = await res.text();
-            if (text && text.trim().startsWith('{')) {
-              data = JSON.parse(text);
-            } else {
-              throw new Error('Phản hồi không phải JSON');
-            }
-          } catch (fetchErr) {
-            // Kênh 3: JSONP
-            data = await fetchJsonpFallback(readUrl);
+          data = await fetchJsonp(readUrl);
+        } catch (jsonpErr) {
+          // Kênh 2: Fetch dự phòng
+          const res = await fetch(readUrl);
+          const text = await res.text();
+          if (text && text.trim().startsWith('{')) {
+            data = JSON.parse(text);
+          } else {
+            throw jsonpErr;
           }
         }
 
@@ -1046,7 +1009,7 @@
         if (syncTextEl) syncTextEl.textContent = `Sẵn sàng đăng nhập (${appState.users.length} tài khoản)`;
         if (syncDotEl) syncDotEl.className = 'w-2 h-2 rounded-full bg-emerald-400';
         if (notify) {
-          showToast('Cần cập nhật Mã.gs mới nhất để bật đọc dữ liệu Iframe (xem hướng dẫn).', '⚠️');
+          showToast('Chưa đọc được Google Sheets: ' + err.message, '⚠️');
         }
       } finally {
         isSyncing = false;

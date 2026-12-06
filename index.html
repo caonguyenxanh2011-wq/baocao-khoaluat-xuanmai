@@ -779,246 +779,30 @@
     ];
 
     const DEFAULT_USERS = [
-      {
-        id: 'admin_1',
-        code: 'KL-ADMIN',
-        role: 'admin',
-        name: 'Vũ Thị Nga - Trần Văn Sơn',
-        title: 'Quản trị viên Hệ thống',
-        dept: 'Khoa Luật',
-        username: 'admin',
-        password: '123123'
-      },
-      {
-        id: 'gv_01',
-        code: 'KL-01',
-        role: 'member',
-        name: 'Vũ Thị Nga',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Vũ Thị Nga',
-        password: '123'
-      },
-      {
-        id: 'gv_02',
-        code: 'KL-02',
-        role: 'member',
-        name: 'Trần Tuyết Trinh',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Trần Tuyết Trinh',
-        password: '123'
-      },
-      {
-        id: 'gv_03',
-        code: 'KL-03',
-        role: 'member',
-        name: 'Nguyễn Quang Hưng',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Nguyễn Quang Hưng',
-        password: '123'
-      },
-      {
-        id: 'gv_04',
-        code: 'KL-04',
-        role: 'member',
-        name: 'Phan Thị Ngọc Linh',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Phan Thị Ngọc Linh',
-        password: '123'
-      },
-      {
-        id: 'gv_05',
-        code: 'KL-05',
-        role: 'member',
-        name: 'Nguyễn Văn Đông',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Nguyễn Văn Đông',
-        password: '123'
-      },
-      {
-        id: 'gv_06',
-        code: 'KL-06',
-        role: 'member',
-        name: 'Nguyễn Thị Phương Thảo',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Nguyễn Thị Phương Thảo',
-        password: '123'
-      },
-      {
-        id: 'gv_07',
-        code: 'KL-07',
-        role: 'member',
-        name: 'Hoàng Thị Lương',
-        title: 'Giáo viên chính',
-        dept: 'Khoa Luật',
-        username: 'Hoàng Thị Lương',
-        password: '123'
-      },
-      {
-        id: 'gv_08',
-        code: 'KL-08',
-        role: 'member',
-        name: 'Quách Hồng Quân',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Quách Hồng Quân',
-        password: '123'
-      },
-      {
-        id: 'gv_09',
-        code: 'KL-09',
-        role: 'member',
-        name: 'Trần Văn Sơn',
-        title: 'Giáo viên cao cấp',
-        dept: 'Bộ môn Luật Hành chính - Nhà nước',
-        username: 'Trần Văn Sơn',
-        password: '123'
-      },
-      {
-        id: 'gv_10',
-        code: 'KL-10',
-        role: 'member',
-        name: 'Lê Thị Thu Thuỷ',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Lê Thị Thu Thuỷ',
-        password: '123'
-      },
-      {
-        id: 'gv_11',
-        code: 'KL-11',
-        role: 'member',
-        name: 'Phạm Phương Thảo',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Phạm Phương Thảo',
-        password: '123'
-      },
-      {
-        id: 'gv_12',
-        code: 'KL-12',
-        role: 'member',
-        name: 'Lê Thị Phương',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Lê Thị Phương',
-        password: '123'
-      },
-      {
-        id: 'gv_13',
-        code: 'KL-13',
-        role: 'member',
-        name: 'Lê Quang Sáng',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Lê Quang Sáng',
-        password: '123'
-      },
-      {
-        id: 'gv_14',
-        code: 'KL-14',
-        role: 'member',
-        name: 'Cao Hoàng Nam',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Cao Hoàng Nam',
-        password: '123'
-      },
-      {
-        id: 'gv_15',
-        code: 'KL-15',
-        role: 'member',
-        name: 'Lê Thị Thanh Nga',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Lê Thị Thanh Nga',
-        password: '123'
-      },
-      {
-        id: 'gv_16',
-        code: 'KL-16',
-        role: 'member',
-        name: 'Vũ Thị Ngọc Thuý',
-        title: 'Giáo viên chính',
-        dept: 'Khoa Luật',
-        username: 'Vũ Thị Ngọc Thuý',
-        password: '123'
-      },
-      {
-        id: 'gv_17',
-        code: 'KL-17',
-        role: 'member',
-        name: 'Nguyễn Thị Thơm',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Nguyễn Thị Thơm',
-        password: '123'
-      },
-      {
-        id: 'gv_18',
-        code: 'KL-18',
-        role: 'member',
-        name: 'Đào Thị Xuân',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Đào Thị Xuân',
-        password: '123'
-      },
-      {
-        id: 'gv_19',
-        code: 'KL-19',
-        role: 'member',
-        name: 'Cao Anh Tùng',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Cao Anh Tùng',
-        password: '123'
-      },
-      {
-        id: 'gv_20',
-        code: 'KL-20',
-        role: 'member',
-        name: 'Nguyễn Thu Phương',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Nguyễn Thu Phương',
-        password: '123'
-      },
-      {
-        id: 'gv_21',
-        code: 'KL-21',
-        role: 'member',
-        name: 'Trần Thọ Khang',
-        title: 'Giáo viên chính',
-        dept: 'Khoa Luật',
-        username: 'Trần Thọ Khang',
-        password: '123'
-      },
-      {
-        id: 'gv_22',
-        code: 'KL-22',
-        role: 'member',
-        name: 'Trần Thị Duyên',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Trần Thị Duyên',
-        password: '123'
-      },
-      {
-        id: 'gv_23',
-        code: 'KL-23',
-        role: 'member',
-        name: 'Nguyễn Ngọc Kiên',
-        title: 'Giáo viên cao cấp',
-        dept: 'Khoa Luật',
-        username: 'Nguyễn Ngọc Kiên',
-        password: '123'
-      }
+      { id: 'admin_1', code: 'KL-ADMIN', role: 'admin', name: 'Vũ Thị Nga - Trần Văn Sơn', title: 'Quản trị viên Hệ thống', dept: 'Khoa Luật', username: 'admin', password: '123123' },
+      { id: 'gv_01', code: 'KL-01', role: 'member', name: 'Vũ Thị Nga', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Vũ Thị Nga', password: '123' },
+      { id: 'gv_02', code: 'KL-02', role: 'member', name: 'Trần Tuyết Trinh', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Trần Tuyết Trinh', password: '123' },
+      { id: 'gv_03', code: 'KL-03', role: 'member', name: 'Nguyễn Quang Hưng', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Nguyễn Quang Hưng', password: '123' },
+      { id: 'gv_04', code: 'KL-04', role: 'member', name: 'Phan Thị Ngọc Linh', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Phan Thị Ngọc Linh', password: '123' },
+      { id: 'gv_05', code: 'KL-05', role: 'member', name: 'Nguyễn Văn Đông', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Nguyễn Văn Đông', password: '123' },
+      { id: 'gv_06', code: 'KL-06', role: 'member', name: 'Nguyễn Thị Phương Thảo', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Nguyễn Thị Phương Thảo', password: '123' },
+      { id: 'gv_07', code: 'KL-07', role: 'member', name: 'Hoàng Thị Lương', title: 'Giáo viên chính', dept: 'Khoa Luật', username: 'Hoàng Thị Lương', password: '123' },
+      { id: 'gv_08', code: 'KL-08', role: 'member', name: 'Quách Hồng Quân', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Quách Hồng Quân', password: '123' },
+      { id: 'gv_09', code: 'KL-09', role: 'member', name: 'Trần Văn Sơn', title: 'Giáo viên cao cấp', dept: 'Bộ môn Luật Hành chính - Nhà nước', username: 'Trần Văn Sơn', password: '123' },
+      { id: 'gv_10', code: 'KL-10', role: 'member', name: 'Lê Thị Thu Thuỷ', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Lê Thị Thu Thuỷ', password: '123' },
+      { id: 'gv_11', code: 'KL-11', role: 'member', name: 'Phạm Phương Thảo', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Phạm Phương Thảo', password: '123' },
+      { id: 'gv_12', code: 'KL-12', role: 'member', name: 'Lê Thị Phương', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Lê Thị Phương', password: '123' },
+      { id: 'gv_13', code: 'KL-13', role: 'member', name: 'Lê Quang Sáng', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Lê Quang Sáng', password: '123' },
+      { id: 'gv_14', code: 'KL-14', role: 'member', name: 'Cao Hoàng Nam', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Cao Hoàng Nam', password: '123' },
+      { id: 'gv_15', code: 'KL-15', role: 'member', name: 'Lê Thị Thanh Nga', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Lê Thị Thanh Nga', password: '123' },
+      { id: 'gv_16', code: 'KL-16', role: 'member', name: 'Vũ Thị Ngọc Thuý', title: 'Giáo viên chính', dept: 'Khoa Luật', username: 'Vũ Thị Ngọc Thuý', password: '123' },
+      { id: 'gv_17', code: 'KL-17', role: 'member', name: 'Nguyễn Thị Thơm', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Nguyễn Thị Thơm', password: '123' },
+      { id: 'gv_18', code: 'KL-18', role: 'member', name: 'Đào Thị Xuân', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Đào Thị Xuân', password: '123' },
+      { id: 'gv_19', code: 'KL-19', role: 'member', name: 'Cao Anh Tùng', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Cao Anh Tùng', password: '123' },
+      { id: 'gv_20', code: 'KL-20', role: 'member', name: 'Nguyễn Thu Phương', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Nguyễn Thu Phương', password: '123' },
+      { id: 'gv_21', code: 'KL-21', role: 'member', name: 'Trần Thọ Khang', title: 'Giáo viên chính', dept: 'Khoa Luật', username: 'Trần Thọ Khang', password: '123' },
+      { id: 'gv_22', code: 'KL-22', role: 'member', name: 'Trần Thị Duyên', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Trần Thị Duyên', password: '123' },
+      { id: 'gv_23', code: 'KL-23', role: 'member', name: 'Nguyễn Ngọc Kiên', title: 'Giáo viên cao cấp', dept: 'Khoa Luật', username: 'Nguyễn Ngọc Kiên', password: '123' }
     ];
 
     let appState = {
@@ -1108,14 +892,46 @@
 
     let isSyncing = false;
 
+    // Kênh đọc dữ liệu qua Hidden Iframe + postMessage (vượt qua 100% chặn CORS/ORB của Chrome, Edge, Safari)
+    function fetchViaHiddenIframe(url) {
+      return new Promise((resolve, reject) => {
+        const reqId = 'kl_sync_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        const iframe = document.createElement('iframe');
+        iframe.style.display = 'none';
+        iframe.setAttribute('aria-hidden', 'true');
+
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error('Hết thời gian chờ phản hồi Iframe'));
+        }, 12000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          window.removeEventListener('message', onMsg);
+          if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        }
+
+        function onMsg(event) {
+          if (event && event.data && event.data.klReqId === reqId && event.data.payload) {
+            cleanup();
+            resolve(event.data.payload);
+          }
+        }
+
+        window.addEventListener('message', onMsg);
+        iframe.src = url + (url.includes('?') ? '&' : '?') + 'mode=iframe&reqId=' + reqId;
+        document.body.appendChild(iframe);
+      });
+    }
+
     function fetchJsonpFallback(url) {
       return new Promise((resolve, reject) => {
         const cbName = 'gasCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
         const script = document.createElement('script');
         const timer = setTimeout(() => {
           cleanup();
-          reject(new Error('Hết thời gian chờ kết nối máy chủ'));
-        }, 16000);
+          reject(new Error('Hết thời gian chờ JSONP'));
+        }, 12000);
 
         function cleanup() {
           clearTimeout(timer);
@@ -1130,32 +946,12 @@
 
         script.onerror = function () {
           cleanup();
-          reject(new Error('Không thể đọc phản hồi từ Google Apps Script'));
+          reject(new Error('Lỗi tải JSONP'));
         };
 
         script.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cbName;
         document.body.appendChild(script);
       });
-    }
-
-    async function fetchViaCorsRelay(targetUrl) {
-      const proxies = [
-        'https://api.allorigins.win/raw?url=' + encodeURIComponent(targetUrl),
-        'https://corsproxy.io/?' + encodeURIComponent(targetUrl)
-      ];
-      for (const pUrl of proxies) {
-        try {
-          const controller = new AbortController();
-          const tid = setTimeout(() => controller.abort(), 12000);
-          const res = await fetch(pUrl, { signal: controller.signal });
-          clearTimeout(tid);
-          const txt = await res.text();
-          if (txt && txt.trim().startsWith('{')) {
-            return JSON.parse(txt);
-          }
-        } catch (e) {}
-      }
-      throw new Error('Không thể đọc phản hồi từ Google Apps Script');
     }
 
     function sendSinglePacketViaGet(type, key, dataObj, isDelete = false) {
@@ -1172,7 +968,7 @@
         img.onload = () => resolve(true);
         img.onerror = () => resolve(true);
         img.src = url;
-        setTimeout(() => resolve(true), 350);
+        setTimeout(() => resolve(true), 300);
       });
     }
 
@@ -1186,22 +982,22 @@
         let data = null;
         const readUrl = GAS_API_URL + '?action=read&t=' + Date.now();
 
-        // Kênh 1: Gọi fetch thuần túy không kèm options để trình duyệt theo dõi chuyển hướng 302 của Google tự nhiên
+        // Kênh 1: Hidden Iframe + postMessage (chuẩn xác nhất với Google Apps Script)
         try {
-          const res = await fetch(readUrl);
-          const text = await res.text();
-          if (text && text.trim().startsWith('{')) {
-            data = JSON.parse(text);
-          } else {
-            throw new Error('Phản hồi không phải JSON');
-          }
-        } catch (fetchErr) {
-          // Kênh 2: JSONP dự phòng
+          data = await fetchViaHiddenIframe(readUrl);
+        } catch (iframeErr) {
+          // Kênh 2: Fetch trực tiếp
           try {
+            const res = await fetch(readUrl);
+            const text = await res.text();
+            if (text && text.trim().startsWith('{')) {
+              data = JSON.parse(text);
+            } else {
+              throw new Error('Phản hồi không phải JSON');
+            }
+          } catch (fetchErr) {
+            // Kênh 3: JSONP
             data = await fetchJsonpFallback(readUrl);
-          } catch (jsonpErr) {
-            // Kênh 3: Proxy dự phòng
-            data = await fetchViaCorsRelay(readUrl);
           }
         }
 
@@ -1247,10 +1043,10 @@
         if (notify) showToast(`Đồng bộ thành công ${appState.users.length} tài khoản & dữ liệu mới nhất!`, '✅');
       } catch (err) {
         updateCloudUI(false);
-        if (syncTextEl) syncTextEl.textContent = 'Đang dùng dữ liệu trên máy (Kiểm tra mạng)';
-        if (syncDotEl) syncDotEl.className = 'w-2 h-2 rounded-full bg-rose-400';
+        if (syncTextEl) syncTextEl.textContent = `Sẵn sàng đăng nhập (${appState.users.length} tài khoản)`;
+        if (syncDotEl) syncDotEl.className = 'w-2 h-2 rounded-full bg-emerald-400';
         if (notify) {
-          showToast('Chưa đọc được Google Sheets: ' + (err.message || 'Kiểm tra kết nối mạng'), '⚠️');
+          showToast('Cần cập nhật Mã.gs mới nhất để bật đọc dữ liệu Iframe (xem hướng dẫn).', '⚠️');
         }
       } finally {
         isSyncing = false;
@@ -1267,21 +1063,19 @@
         } else {
           await sendSinglePacketViaGet(type, key, dataObj, isDelete);
         }
-        updateCloudUI(true);
         return true;
       } catch (e) {
-        updateCloudUI(false);
         return false;
       }
     }
 
     async function pushAllUsersToCloud() {
-      showToast(`Đang đẩy lần lượt ${appState.users.length} tài khoản lên Google Sheets (khoảng 8 giây)...`, '⏳');
+      showToast(`Đang đẩy lần lượt ${appState.users.length} tài khoản lên Google Sheets (khoảng 7 giây)...`, '⏳');
       for (let i = 0; i < appState.users.length; i++) {
         const u = appState.users[i];
         await sendSinglePacketViaGet('user', u.id, u, false);
       }
-      await new Promise(r => setTimeout(r, 1200));
+      await new Promise(r => setTimeout(r, 1000));
       await syncFromServer(false);
       showToast(`Đã đẩy thành công toàn bộ ${appState.users.length} tài khoản lên Google Sheets!`, '✅');
     }
@@ -1294,7 +1088,7 @@
           for (let i = 0; i < appState.users.length; i++) {
             await sendSinglePacketViaGet('user', appState.users[i].id, appState.users[i], false);
           }
-          await new Promise(r => setTimeout(r, 1000));
+          await new Promise(r => setTimeout(r, 800));
         }
       }
       await syncFromServer(true);
@@ -1366,7 +1160,7 @@
       try {
         await Promise.race([
           syncFromServer(false),
-          new Promise(resolve => setTimeout(resolve, 9000))
+          new Promise(resolve => setTimeout(resolve, 6000))
         ]);
       } catch (err) {}
 

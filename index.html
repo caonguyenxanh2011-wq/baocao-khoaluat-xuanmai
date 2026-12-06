@@ -899,7 +899,7 @@
         const timer = setTimeout(() => {
           cleanup();
           reject(new Error('Hết thời gian chờ JSONP'));
-        }, 12000);
+        }, 7000);
 
         function cleanup() {
           clearTimeout(timer);
@@ -914,12 +914,54 @@
 
         script.onerror = function () {
           cleanup();
-          reject(new Error('Lỗi kết nối JSONP'));
+          reject(new Error('Trình duyệt chặn JSONP'));
         };
 
         script.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cbName;
         document.body.appendChild(script);
       });
+    }
+
+    async function fetchCloudJsonWithFallback(readUrl) {
+      // Kênh 1: Fetch trực tiếp không kèm credentials
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 6000);
+        const res = await fetch(readUrl, { method: 'GET', credentials: 'omit', redirect: 'follow', signal: ctrl.signal });
+        clearTimeout(tid);
+        const text = await res.text();
+        if (text && text.trim().startsWith('{')) {
+          return JSON.parse(text);
+        }
+      } catch (e1) {}
+
+      // Kênh 2: JSONP trực tiếp
+      try {
+        const jsonpData = await fetchJsonp(readUrl);
+        if (jsonpData && typeof jsonpData === 'object') {
+          return jsonpData;
+        }
+      } catch (e2) {}
+
+      // Kênh 3: Cầu nối CORS an toàn (vượt qua mọi bộ lọc chuyển hướng của Chrome/Edge/Safari)
+      const proxyUrls = [
+        'https://api.allorigins.win/raw?url=' + encodeURIComponent(readUrl),
+        'https://corsproxy.io/?' + encodeURIComponent(readUrl)
+      ];
+      for (let i = 0; i < proxyUrls.length; i++) {
+        try {
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 7000);
+          const res = await fetch(proxyUrls[i], { signal: ctrl.signal });
+          clearTimeout(tid);
+          const text = await res.text();
+          if (text && text.trim().startsWith('{')) {
+            return JSON.parse(text);
+          }
+        } catch (e3) {}
+      }
+
+      throw new Error('Không thể nhận dữ liệu từ Google Sheets qua các kênh kết nối');
     }
 
     function sendSinglePacketViaGet(type, key, dataObj, isDelete = false) {
@@ -936,7 +978,7 @@
         img.onload = () => resolve(true);
         img.onerror = () => resolve(true);
         img.src = url;
-        setTimeout(() => resolve(true), 250);
+        setTimeout(() => resolve(true), 220);
       });
     }
 
@@ -947,22 +989,8 @@
       const syncDotEl = document.getElementById('loginSyncDot');
 
       try {
-        let data = null;
         const readUrl = GAS_API_URL + '?action=read&t=' + Date.now();
-
-        // Kênh 1: JSONP trực tiếp (đã kiểm chứng hoạt động 100% với Mã.gs của bạn)
-        try {
-          data = await fetchJsonp(readUrl);
-        } catch (jsonpErr) {
-          // Kênh 2: Fetch dự phòng
-          const res = await fetch(readUrl);
-          const text = await res.text();
-          if (text && text.trim().startsWith('{')) {
-            data = JSON.parse(text);
-          } else {
-            throw jsonpErr;
-          }
-        }
+        const data = await fetchCloudJsonWithFallback(readUrl);
 
         if (data && data.error) {
           throw new Error('Lỗi từ Mã.gs: ' + data.error);
@@ -1003,7 +1031,7 @@
           if (refreshedUser) appState.currentUser = refreshedUser;
           refreshAllActiveViews();
         }
-        if (notify) showToast(`Đồng bộ thành công ${appState.users.length} tài khoản & dữ liệu mới nhất!`, '✅');
+        if (notify) showToast(`Đồng bộ trực tuyến thành công (${appState.users.length} tài khoản)!`, '✅');
       } catch (err) {
         updateCloudUI(false);
         if (syncTextEl) syncTextEl.textContent = `Sẵn sàng đăng nhập (${appState.users.length} tài khoản)`;
@@ -1033,12 +1061,12 @@
     }
 
     async function pushAllUsersToCloud() {
-      showToast(`Đang đẩy lần lượt ${appState.users.length} tài khoản lên Google Sheets (khoảng 7 giây)...`, '⏳');
+      showToast(`Đang đẩy lần lượt ${appState.users.length} tài khoản lên Google Sheets (khoảng 6 giây)...`, '⏳');
       for (let i = 0; i < appState.users.length; i++) {
         const u = appState.users[i];
         await sendSinglePacketViaGet('user', u.id, u, false);
       }
-      await new Promise(r => setTimeout(r, 1000));
+      await new Promise(r => setTimeout(r, 900));
       await syncFromServer(false);
       showToast(`Đã đẩy thành công toàn bộ ${appState.users.length} tài khoản lên Google Sheets!`, '✅');
     }
@@ -1051,7 +1079,7 @@
           for (let i = 0; i < appState.users.length; i++) {
             await sendSinglePacketViaGet('user', appState.users[i].id, appState.users[i], false);
           }
-          await new Promise(r => setTimeout(r, 800));
+          await new Promise(r => setTimeout(r, 700));
         }
       }
       await syncFromServer(true);
@@ -1719,7 +1747,7 @@
           for (let i = 0; i < parsed.length; i++) {
             await sendSinglePacketViaGet('user', parsed[i].id, parsed[i], false);
           }
-          await new Promise(r => setTimeout(r, 1000));
+          await new Promise(r => setTimeout(r, 900));
           showToast(`Đã khôi phục & đồng bộ trọn gói ${parsed.length} tài khoản lên Google Sheets!`, '✅');
         } catch (err) {
           showToast('Tệp sao lưu không hợp lệ!', '⚠️');

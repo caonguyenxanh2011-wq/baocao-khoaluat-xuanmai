@@ -281,7 +281,7 @@
                 <label class="text-xs font-extrabold text-blue-900 uppercase">1. Công tác Giảng dạy & Đào tạo</label>
                 <span id="wc-teaching" class="text-[11px] font-bold text-slate-500">0 / 500 từ</span>
               </div>
-              <textarea id="field-teaching" rows="4" oninput="handleWordLimit('teaching')"
+              <textarea id="field-teaching" rows="4" oninput="handleFieldInput('teaching')"
                 placeholder="Nhập nội dung giảng dạy, soạn giáo án, hướng dẫn khóa luận, chấm thi..."
                 class="w-full p-3 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:ring-2 focus:ring-blue-600 outline-none"></textarea>
             </div>
@@ -292,7 +292,7 @@
                 <label class="text-xs font-extrabold text-indigo-900 uppercase">2. Nghiên cứu Khoa học</label>
                 <span id="wc-research" class="text-[11px] font-bold text-slate-500">0 / 500 từ</span>
               </div>
-              <textarea id="field-research" rows="4" oninput="handleWordLimit('research')"
+              <textarea id="field-research" rows="4" oninput="handleFieldInput('research')"
                 placeholder="Nhập tiến độ đề tài, viết bài báo khoa học, giáo trình, hội thảo..."
                 class="w-full p-3 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:ring-2 focus:ring-indigo-600 outline-none"></textarea>
             </div>
@@ -303,7 +303,7 @@
                 <label class="text-xs font-extrabold text-emerald-900 uppercase">3. Công tác Đảng, Đoàn thể & Hành chính</label>
                 <span id="wc-admin" class="text-[11px] font-bold text-slate-500">0 / 500 từ</span>
               </div>
-              <textarea id="field-admin" rows="4" oninput="handleWordLimit('admin')"
+              <textarea id="field-admin" rows="4" oninput="handleFieldInput('admin')"
                 placeholder="Nhập sinh hoạt chi bộ, họp chuyên môn, công tác cố vấn học tập, đoàn thể..."
                 class="w-full p-3 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:ring-2 focus:ring-emerald-600 outline-none"></textarea>
             </div>
@@ -314,7 +314,7 @@
                 <label class="text-xs font-extrabold text-amber-900 uppercase">4. Nhiệm vụ Khác & Đề xuất, Kiến nghị</label>
                 <span id="wc-other" class="text-[11px] font-bold text-slate-500">0 / 500 từ</span>
               </div>
-              <textarea id="field-other" rows="4" oninput="handleWordLimit('other')"
+              <textarea id="field-other" rows="4" oninput="handleFieldInput('other')"
                 placeholder="Nhập công việc đột xuất, tự bồi dưỡng, đề xuất với Lãnh đạo Khoa..."
                 class="w-full p-3 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:ring-2 focus:ring-amber-600 outline-none"></textarea>
             </div>
@@ -660,6 +660,8 @@
       currentUser: null,
       activeTab: 'personal',
       isOnline: false,
+      isDirtyEditor: false,
+      loadedEditorKey: '',
       lastSyncTime: null,
       lastSyncChannel: 'Chưa kết nối',
       lastSyncError: '',
@@ -893,7 +895,7 @@
     async function pushToServer(type, key, data, isDelete = false) {
       const payloadStr = JSON.stringify({ type, key, data, delete: isDelete });
       try {
-        // Gửi qua POST no-cors (hỗ trợ gói tin lớn)
+        // Luôn gửi qua POST no-cors với text/plain để vượt qua Google 302 redirect mà không mất body
         fetch(`${GAS_API_URL}?action=write`, {
           method: 'POST',
           mode: 'no-cors',
@@ -902,8 +904,8 @@
           body: payloadStr
         }).catch(() => {});
 
-        // Nếu gói tin gọn (< 1500 ký tự), gửi kèm qua GET để đảm bảo 100% không mất khi Google redirect 302
-        if (payloadStr.length < 1500) {
+        // Nếu gói tin dưới 1800 ký tự, gửi kèm qua GET để tăng gấp đôi độ tin cậy
+        if (payloadStr.length < 1800) {
           const getUrl = `${GAS_API_URL}?action=write&payload=${encodeURIComponent(payloadStr)}&_t=${Date.now()}`;
           fetch(getUrl, { method: 'GET', mode: 'no-cors', credentials: 'omit' }).catch(() => {});
         }
@@ -959,7 +961,10 @@
         if (appState.currentUser) {
           const freshUser = appState.users.find(u => u.id === appState.currentUser.id);
           if (freshUser) appState.currentUser = freshUser;
-          refreshCurrentView();
+          // Chỉ làm mới giao diện nếu người dùng KHÔNG đang gõ dở trong ô nhập liệu
+          if (!appState.isDirtyEditor) {
+            refreshCurrentView();
+          }
         }
         if (showNotify) showToast('Đồng bộ trực tuyến thành công!');
       } catch (err) {
@@ -1103,12 +1108,48 @@
 
     // ==================== TAB 1: BÁO CÁO & THỐNG KÊ CÁ NHÂN ====================
     function handlePersonalFilterChange() {
+      appState.isDirtyEditor = false;
+      appState.loadedEditorKey = '';
       const type = document.getElementById('personal-period-type').value;
       document.getElementById('personal-day-wrap').classList.toggle('hidden', type !== 'day');
       document.getElementById('personal-month-wrap').classList.toggle('hidden', type !== 'month');
       document.getElementById('personal-year-wrap').classList.toggle('hidden', type !== 'year');
       document.getElementById('personal-editor-box').classList.toggle('hidden', type !== 'day');
-      renderPersonalDashboard();
+      renderPersonalDashboard(true);
+    }
+
+    function handleFieldInput(fieldKey) {
+      appState.isDirtyEditor = true;
+      handleWordLimit(fieldKey);
+
+      // Tự động lưu nháp vào bộ nhớ cục bộ ngay sau 0.6 giây ngừng gõ để chống mất dữ liệu 100%
+      clearTimeout(window.__autoDraftTimer);
+      window.__autoDraftTimer = setTimeout(() => {
+        const uid = appState.currentUser && appState.currentUser.id;
+        const dateVal = document.getElementById('personal-date').value;
+        if (!uid || !dateVal) return;
+
+        const draftRecord = {
+          userId: uid,
+          userName: appState.currentUser.name,
+          date: dateVal,
+          teaching: document.getElementById('field-teaching').value.trim(),
+          research: document.getElementById('field-research').value.trim(),
+          admin: document.getElementById('field-admin').value.trim(),
+          other: document.getElementById('field-other').value.trim(),
+          updatedAt: new Date().toISOString()
+        };
+
+        if (!appState.reports[uid]) appState.reports[uid] = {};
+        appState.reports[uid][dateVal] = draftRecord;
+        saveLocalData();
+
+        const statusEl = document.getElementById('kpi-personal-status');
+        if (statusEl) {
+          statusEl.textContent = 'Đã tự động lưu nháp';
+          statusEl.className = 'text-sm sm:text-base font-extrabold text-blue-700 mt-1.5';
+        }
+      }, 600);
     }
 
     function handleWordLimit(fieldKey) {
@@ -1141,18 +1182,26 @@
       return list;
     }
 
-    function renderPersonalDashboard() {
+    function renderPersonalDashboard(forceReloadFields = false) {
       const uid = appState.currentUser.id;
       const type = document.getElementById('personal-period-type').value;
       const dayVal = document.getElementById('personal-date').value;
+      const editorKey = `${uid}_${dayVal}`;
 
       if (type === 'day') {
         document.getElementById('editor-title').textContent = `Báo Cáo Công Việc Ngày ${formatDateVN(dayVal)}`;
-        const existing = (appState.reports[uid] && appState.reports[uid][dayVal]) || { teaching: '', research: '', admin: '', other: '' };
-        ['teaching', 'research', 'admin', 'other'].forEach(k => {
-          document.getElementById(`field-${k}`).value = existing[k] || '';
-          handleWordLimit(k);
-        });
+        const activeEl = document.activeElement;
+        const isTypingInBox = activeEl && ['field-teaching', 'field-research', 'field-admin', 'field-other'].includes(activeEl.id);
+
+        // Chỉ nạp lại nội dung vào 4 ô khi đổi ngày/tài khoản hoặc không có thao tác đang gõ dở
+        if (forceReloadFields || (!appState.isDirtyEditor && !isTypingInBox && appState.loadedEditorKey !== editorKey)) {
+          const existing = (appState.reports[uid] && appState.reports[uid][dayVal]) || { teaching: '', research: '', admin: '', other: '' };
+          ['teaching', 'research', 'admin', 'other'].forEach(k => {
+            document.getElementById(`field-${k}`).value = existing[k] || '';
+            handleWordLimit(k);
+          });
+          appState.loadedEditorKey = editorKey;
+        }
       }
 
       const list = getFilteredPersonalReports();
@@ -1242,8 +1291,10 @@
 
       if (!appState.reports[uid]) appState.reports[uid] = {};
       appState.reports[uid][dateVal] = record;
+      appState.isDirtyEditor = false;
+      appState.loadedEditorKey = `${uid}_${dateVal}`;
       saveLocalData();
-      renderPersonalDashboard();
+      renderPersonalDashboard(true);
 
       await pushToServer('report', `${uid}_${dateVal}`, record);
       showToast('Đã lưu báo cáo và đồng bộ lên máy chủ Khoa Luật!');

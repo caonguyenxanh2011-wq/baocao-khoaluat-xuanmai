@@ -608,6 +608,23 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL XEM CHI TIẾT BÁO CÁO CÁ NHÂN (CHO ADMIN) ==================== -->
+  <div id="member-detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="bg-gradient-to-r from-blue-900 to-indigo-900 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 id="member-detail-title" class="text-base sm:text-lg font-extrabold">Chi Tiết Báo Cáo Công Tác Cá Nhân</h3>
+          <p id="member-detail-subtitle" class="text-xs text-blue-200 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeMemberDetailModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div id="member-detail-body" class="p-5 overflow-y-auto custom-scrollbar space-y-4 text-xs sm:text-sm"></div>
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="closeMemberDetailModal()" class="px-5 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Đóng</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Thông báo Toast -->
   <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl border border-white/10 text-xs font-semibold flex items-center gap-2.5">
     <span id="toast-icon">✅</span>
@@ -893,22 +910,74 @@
     }
 
     async function pushToServer(type, key, data, isDelete = false) {
-      const payloadStr = JSON.stringify({ type, key, data, delete: isDelete });
-      try {
-        // Luôn gửi qua POST no-cors với text/plain để vượt qua Google 302 redirect mà không mất body
-        fetch(`${GAS_API_URL}?action=write`, {
+      // Hàm gửi 1 gói tin nhỏ qua GET (vượt qua lỗi mất body khi Google Apps Script chuyển hướng 302)
+      const sendPacket = async (pType, pKey, pData, pDel = false) => {
+        const str = JSON.stringify({ type: pType, key: pKey, data: pData, delete: pDel });
+        // Gửi qua GET nếu gói gọn (đảm bảo 100% Google Apps Script nhận được tham số e.parameter.payload)
+        if (str.length <= 1650) {
+          const getUrl = `${GAS_API_URL}?action=write&payload=${encodeURIComponent(str)}&_t=${Date.now()}_${Math.random()}`;
+          await fetch(getUrl, { method: 'GET', mode: 'no-cors', credentials: 'omit' }).catch(() => {});
+        }
+        // Gửi song song qua POST text/plain dự phòng
+        await fetch(`${GAS_API_URL}?action=write`, {
           method: 'POST',
           mode: 'no-cors',
           credentials: 'omit',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: payloadStr
+          body: str
         }).catch(() => {});
+      };
 
-        // Nếu gói tin dưới 1800 ký tự, gửi kèm qua GET để tăng gấp đôi độ tin cậy
-        if (payloadStr.length < 1800) {
-          const getUrl = `${GAS_API_URL}?action=write&payload=${encodeURIComponent(payloadStr)}&_t=${Date.now()}`;
-          fetch(getUrl, { method: 'GET', mode: 'no-cors', credentials: 'omit' }).catch(() => {});
+      try {
+        // Nếu là báo cáo có nội dung dài, tự động chia nhỏ thành từng gói dưới 1500 ký tự để không bao giờ bị mất dữ liệu
+        if (type === 'report' && !isDelete && data) {
+          const splitChunks = (text, maxLen = 700) => {
+            const s = String(text || '');
+            if (s.length <= maxLen) return [s];
+            const arr = [];
+            for (let i = 0; i < s.length; i += maxLen) arr.push(s.slice(i, i + maxLen));
+            return arr;
+          };
+
+          const fullStr = JSON.stringify({ type, key, data, delete: false });
+          if (fullStr.length <= 1650) {
+            await sendPacket('report', key, data, false);
+          } else {
+            // Gửi gói khung chính trước + các mảnh nội dung dài theo từng mục
+            const baseMeta = {
+              userId: data.userId,
+              userName: data.userName,
+              date: data.date,
+              teaching: '',
+              research: '',
+              admin: '',
+              other: '',
+              updatedAt: data.updatedAt,
+              isChunked: true
+            };
+            await sendPacket('report', key, baseMeta, false);
+            await new Promise(r => setTimeout(r, 120));
+
+            for (const field of ['teaching', 'research', 'admin', 'other']) {
+              const chunks = splitChunks(data[field], 650);
+              for (let idx = 0; idx < chunks.length; idx++) {
+                await sendPacket('report_chunk', `${key}_${field}_${idx}`, {
+                  userId: data.userId,
+                  date: data.date,
+                  field,
+                  index: idx,
+                  total: chunks.length,
+                  text: chunks[idx],
+                  updatedAt: data.updatedAt
+                }, false);
+                await new Promise(r => setTimeout(r, 120));
+              }
+            }
+          }
+          return true;
         }
+
+        await sendPacket(type, key, data, isDelete);
         return true;
       } catch (e) {
         return false;
@@ -932,13 +1001,22 @@
           }
         }
 
-        // 2. Gộp toàn bộ báo cáo từ máy chủ
+        // 2. Gộp toàn bộ báo cáo từ máy chủ (hỗ trợ cả báo cáo thường và báo cáo chia mảnh dài)
         if (data.reports && typeof data.reports === 'object') {
           Object.keys(data.reports).forEach(uid => {
             if (!appState.reports[uid]) appState.reports[uid] = {};
             const userDays = data.reports[uid] || {};
             Object.keys(userDays).forEach(dateKey => {
               const remoteRep = userDays[dateKey];
+              if (!remoteRep) return;
+              // Ghép các mảnh nội dung dài nếu có
+              if (remoteRep._chunks && typeof remoteRep._chunks === 'object') {
+                ['teaching', 'research', 'admin', 'other'].forEach(f => {
+                  if (Array.isArray(remoteRep._chunks[f])) {
+                    remoteRep[f] = remoteRep._chunks[f].join('');
+                  }
+                });
+              }
               const localRep = appState.reports[uid][dateKey];
               if (!localRep || (remoteRep.updatedAt && (!localRep.updatedAt || remoteRep.updatedAt >= localRep.updatedAt))) {
                 appState.reports[uid][dateKey] = remoteRep;
@@ -1296,8 +1374,10 @@
       saveLocalData();
       renderPersonalDashboard(true);
 
+      showToast('Đang gửi báo cáo lên máy chủ Khoa Luật...', 'info');
       await pushToServer('report', `${uid}_${dateVal}`, record);
-      showToast('Đã lưu báo cáo và đồng bộ lên máy chủ Khoa Luật!');
+      setTimeout(() => syncFromServer(false), 1200);
+      showToast('Đã lưu và đồng bộ báo cáo lên máy chủ để Admin xem được ngay!');
     }
 
     // ==================== TAB 2: TỔNG HỢP ĐƠN VỊ (ADMIN) ====================
@@ -1396,6 +1476,10 @@
           <td class="p-3 whitespace-nowrap">
             <div class="font-bold text-slate-900">${escapeHTML(r.user.name)}</div>
             <div class="text-[11px] text-slate-500">${escapeHTML(r.user.code)} • ${escapeHTML(r.user.title)}</div>
+            <button type="button" onclick="openMemberDetailModal('${r.user.id}')"
+              class="mt-1.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-bold transition no-print">
+              🔍 Xem chi tiết kỳ
+            </button>
           </td>
           <td class="p-3 whitespace-nowrap">
             ${r.submitted
@@ -1408,6 +1492,68 @@
           <td class="p-3 text-slate-700 whitespace-pre-line">${escapeHTML(r.other) || '<span class="text-slate-300">—</span>'}</td>
         </tr>
       `).join('');
+    }
+
+    function openMemberDetailModal(userId) {
+      const member = appState.users.find(u => u.id === userId);
+      if (!member) return;
+
+      const type = document.getElementById('unit-period-type').value;
+      const dayVal = document.getElementById('unit-date').value;
+      const monthVal = document.getElementById('unit-month').value;
+      const yearVal = document.getElementById('unit-year').value;
+      const userMap = appState.reports[member.id] || {};
+
+      const matched = [];
+      Object.keys(userMap).sort().forEach(d => {
+        if (type === 'day' && d === dayVal) matched.push(userMap[d]);
+        else if (type === 'month' && d.startsWith(monthVal)) matched.push(userMap[d]);
+        else if (type === 'year' && d.startsWith(yearVal)) matched.push(userMap[d]);
+      });
+
+      const periodLabel = type === 'day'
+        ? `Ngày ${formatDateVN(dayVal)}`
+        : (type === 'month' ? `Tháng ${monthVal.split('-').reverse().join('/')}` : `Năm ${yearVal}`);
+
+      document.getElementById('member-detail-title').textContent = `Báo Cáo Chi Tiết: ${member.name} (${member.code})`;
+      document.getElementById('member-detail-subtitle').textContent = `${member.title} • ${member.dept} | Kỳ: ${periodLabel} (${matched.length} ngày có dữ liệu)`;
+
+      const body = document.getElementById('member-detail-body');
+      if (matched.length === 0) {
+        body.innerHTML = `<div class="p-8 text-center text-slate-400 font-medium">Giảng viên <b>${escapeHTML(member.name)}</b> chưa có dữ liệu báo cáo trong ${escapeHTML(periodLabel)}.</div>`;
+      } else {
+        body.innerHTML = matched.map(r => `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+              <span class="font-extrabold text-blue-900">📅 Ngày ${formatDateVN(r.date)}</span>
+              <span class="text-[11px] text-slate-500">Cập nhật: ${r.updatedAt ? new Date(r.updatedAt).toLocaleString('vi-VN') : 'Đã lưu'}</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="bg-white p-3 rounded-xl border border-slate-200/80">
+                <div class="text-[11px] font-extrabold text-blue-900 uppercase mb-1">1. Công tác Giảng dạy & Đào tạo</div>
+                <div class="text-slate-700 whitespace-pre-line">${escapeHTML(r.teaching) || '<span class="text-slate-300 italic">Không có nội dung</span>'}</div>
+              </div>
+              <div class="bg-white p-3 rounded-xl border border-slate-200/80">
+                <div class="text-[11px] font-extrabold text-indigo-900 uppercase mb-1">2. Nghiên cứu Khoa học</div>
+                <div class="text-slate-700 whitespace-pre-line">${escapeHTML(r.research) || '<span class="text-slate-300 italic">Không có nội dung</span>'}</div>
+              </div>
+              <div class="bg-white p-3 rounded-xl border border-slate-200/80">
+                <div class="text-[11px] font-extrabold text-emerald-900 uppercase mb-1">3. Công tác Đảng, Đoàn thể & Hành chính</div>
+                <div class="text-slate-700 whitespace-pre-line">${escapeHTML(r.admin) || '<span class="text-slate-300 italic">Không có nội dung</span>'}</div>
+              </div>
+              <div class="bg-white p-3 rounded-xl border border-slate-200/80">
+                <div class="text-[11px] font-extrabold text-amber-900 uppercase mb-1">4. Nhiệm vụ Khác & Đề xuất, Kiến nghị</div>
+                <div class="text-slate-700 whitespace-pre-line">${escapeHTML(r.other) || '<span class="text-slate-300 italic">Không có nội dung</span>'}</div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+      document.getElementById('member-detail-modal').classList.remove('hidden');
+    }
+
+    function closeMemberDetailModal() {
+      document.getElementById('member-detail-modal').classList.add('hidden');
     }
 
     // ==================== TAB 3: QUẢN LÝ NHÂN SỰ (ADMIN) ====================

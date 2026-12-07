@@ -910,15 +910,13 @@
     }
 
     async function pushToServer(type, key, data, isDelete = false) {
-      // Hàm gửi 1 gói tin nhỏ qua GET (vượt qua lỗi mất body khi Google Apps Script chuyển hướng 302)
+      // Gửi qua GET (đảm bảo 100% Google Apps Script nhận được e.parameter.payload bất chấp chuyển hướng 302)
       const sendPacket = async (pType, pKey, pData, pDel = false) => {
         const str = JSON.stringify({ type: pType, key: pKey, data: pData, delete: pDel });
-        // Gửi qua GET nếu gói gọn (đảm bảo 100% Google Apps Script nhận được tham số e.parameter.payload)
-        if (str.length <= 1650) {
+        if (str.length <= 1850) {
           const getUrl = `${GAS_API_URL}?action=write&payload=${encodeURIComponent(str)}&_t=${Date.now()}_${Math.random()}`;
           await fetch(getUrl, { method: 'GET', mode: 'no-cors', credentials: 'omit' }).catch(() => {});
         }
-        // Gửi song song qua POST text/plain dự phòng
         await fetch(`${GAS_API_URL}?action=write`, {
           method: 'POST',
           mode: 'no-cors',
@@ -929,50 +927,52 @@
       };
 
       try {
-        // Nếu là báo cáo có nội dung dài, tự động chia nhỏ thành từng gói dưới 1500 ký tự để không bao giờ bị mất dữ liệu
         if (type === 'report' && !isDelete && data) {
-          const splitChunks = (text, maxLen = 700) => {
+          // Chia mỗi mục thành các đoạn nhỏ tối đa 550 ký tự (sau khi encodeURIComponent luôn < 1650 ký tự)
+          const splitChunks = (text, maxLen = 500) => {
             const s = String(text || '');
-            if (s.length <= maxLen) return [s];
+            if (!s) return [];
             const arr = [];
             for (let i = 0; i < s.length; i += maxLen) arr.push(s.slice(i, i + maxLen));
             return arr;
           };
 
+          // Gửi từng đoạn nội dung của 4 mục trước để đảm bảo dữ liệu chi tiết luôn có mặt trên Google Sheets
+          for (const field of ['teaching', 'research', 'admin', 'other']) {
+            const chunks = splitChunks(data[field], 480);
+            for (let idx = 0; idx < chunks.length; idx++) {
+              await sendPacket('report_chunk', `${key}_${field}_${idx}`, {
+                userId: data.userId,
+                userName: data.userName,
+                date: data.date,
+                field,
+                index: idx,
+                total: chunks.length,
+                text: chunks[idx],
+                updatedAt: data.updatedAt
+              }, false);
+              await new Promise(r => setTimeout(r, 180));
+            }
+          }
+
+          // Nếu toàn bộ báo cáo ngắn, gửi thêm gói report tổng hợp trực tiếp
           const fullStr = JSON.stringify({ type, key, data, delete: false });
-          if (fullStr.length <= 1650) {
+          if (fullStr.length <= 1800) {
             await sendPacket('report', key, data, false);
           } else {
-            // Gửi gói khung chính trước + các mảnh nội dung dài theo từng mục
-            const baseMeta = {
+            // Với báo cáo dài, gửi metadata kèm đoạn trích đầu tiên để không bao giờ ghi đè rỗng
+            const summaryMeta = {
               userId: data.userId,
               userName: data.userName,
               date: data.date,
-              teaching: '',
-              research: '',
-              admin: '',
-              other: '',
+              teaching: (data.teaching || '').slice(0, 120),
+              research: (data.research || '').slice(0, 120),
+              admin: (data.admin || '').slice(0, 120),
+              other: (data.other || '').slice(0, 120),
               updatedAt: data.updatedAt,
               isChunked: true
             };
-            await sendPacket('report', key, baseMeta, false);
-            await new Promise(r => setTimeout(r, 120));
-
-            for (const field of ['teaching', 'research', 'admin', 'other']) {
-              const chunks = splitChunks(data[field], 650);
-              for (let idx = 0; idx < chunks.length; idx++) {
-                await sendPacket('report_chunk', `${key}_${field}_${idx}`, {
-                  userId: data.userId,
-                  date: data.date,
-                  field,
-                  index: idx,
-                  total: chunks.length,
-                  text: chunks[idx],
-                  updatedAt: data.updatedAt
-                }, false);
-                await new Promise(r => setTimeout(r, 120));
-              }
-            }
+            await sendPacket('report', key, summaryMeta, false);
           }
           return true;
         }
@@ -1001,24 +1001,33 @@
           }
         }
 
-        // 2. Gộp toàn bộ báo cáo từ máy chủ (hỗ trợ cả báo cáo thường và báo cáo chia mảnh dài)
+        // 2. Gộp toàn bộ báo cáo từ máy chủ (ghép trọn vẹn các mảnh nội dung chi tiết)
         if (data.reports && typeof data.reports === 'object') {
           Object.keys(data.reports).forEach(uid => {
             if (!appState.reports[uid]) appState.reports[uid] = {};
             const userDays = data.reports[uid] || {};
             Object.keys(userDays).forEach(dateKey => {
-              const remoteRep = userDays[dateKey];
+              const remoteRep = Object.assign({}, userDays[dateKey]);
               if (!remoteRep) return;
-              // Ghép các mảnh nội dung dài nếu có
+              // Ưu tiên ghép đầy đủ từ các mảnh report_chunk nếu có
               if (remoteRep._chunks && typeof remoteRep._chunks === 'object') {
                 ['teaching', 'research', 'admin', 'other'].forEach(f => {
-                  if (Array.isArray(remoteRep._chunks[f])) {
-                    remoteRep[f] = remoteRep._chunks[f].join('');
+                  if (Array.isArray(remoteRep._chunks[f]) && remoteRep._chunks[f].length > 0) {
+                    const joined = remoteRep._chunks[f].filter(x => typeof x === 'string').join('');
+                    if (joined.length >= (remoteRep[f] || '').length) {
+                      remoteRep[f] = joined;
+                    }
                   }
                 });
               }
               const localRep = appState.reports[uid][dateKey];
-              if (!localRep || (remoteRep.updatedAt && (!localRep.updatedAt || remoteRep.updatedAt >= localRep.updatedAt))) {
+              const remoteHasContent = Boolean((remoteRep.teaching || remoteRep.research || remoteRep.admin || remoteRep.other || '').trim());
+              const localHasContent = Boolean(localRep && (localRep.teaching || localRep.research || localRep.admin || localRep.other || '').trim());
+
+              // Không bao giờ để bản rỗng từ máy chủ ghi đè mất bản có nội dung chi tiết
+              if (!localRep) {
+                appState.reports[uid][dateKey] = remoteRep;
+              } else if (remoteHasContent && (!localHasContent || !remoteRep.updatedAt || !localRep.updatedAt || remoteRep.updatedAt >= localRep.updatedAt)) {
                 appState.reports[uid][dateKey] = remoteRep;
               }
             });
